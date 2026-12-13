@@ -3,7 +3,7 @@ import { STYLES, FONTS, ANIMS, STYLE_GROUPS } from '../../lib/styles';
 import { LANGS } from '../../lib/languages';
 import './features.css';
 
-export const metadata = { title: 'Features — CaptionFrog' };
+export const metadata = { title: 'AI Caption Generator Features', description: 'Explore automatic subtitles, word-level editing, animated caption styles, timeline controls and MP4 or SRT export in CaptionFrog.', alternates: { canonical: '/features' }, openGraph: { title: 'AI Caption Generator Features | CaptionFrog', description: 'Explore automatic subtitles, animated captions and video export.', url: '/features' } };
 
 const W = ({ t }) => t.split(' ').map((w, i) => <span key={i} style={{ '--i': i }}>{w}</span>);
 
@@ -38,8 +38,8 @@ export default function FeaturesPage() {
     <main>
       <section className="fx-hero">
         <small>EVERYTHING INSIDE · FREE</small>
-        <h1>See what you can <em>create.</em></h1>
-        <p>From upload to export, here is every tool and where to find it.</p>
+        <h1>AI video caption <em>generator features.</em></h1>
+        <p>Explore automatic subtitles, animated caption styles, word editing and video export in the free CaptionFrog editor.</p>
         <p className="fx-demo" aria-hidden="true"><W t="MAKE EVERY WORD COUNT" /></p>
         <a className="btn" href="/">Start creating →</a>
       </section>

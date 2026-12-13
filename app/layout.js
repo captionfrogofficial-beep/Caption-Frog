@@ -1,9 +1,17 @@
 import './globals.css';
 import { GOOGLE_CSS } from '../lib/styles';
 
+import Script from 'next/script';
+
+const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 export const metadata = {
-  title: 'CaptionForge — Creator Caption Studio',
-  description: 'Animated subtitles for Hindi, English and Hinglish. Pick Shorts, Reels or YouTube frames and export.',
+  metadataBase: new URL('https://captionfrog.com'),
+  title: { default: 'CaptionFrog – Free AI Video Caption & Subtitle Generator', template: '%s | CaptionFrog' },
+  description: 'Generate free AI captions for videos online. Edit animated subtitles in Hindi, English and Hinglish for Reels and Shorts. Export MP4 or SRT.',
+  applicationName: 'CaptionFrog',
+  openGraph: { siteName: 'CaptionFrog', type: 'website', locale: 'en_US' },
+  twitter: { card: 'summary' },
+  robots: { index: true, follow: true },
 };
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: [{ media: '(prefers-color-scheme: dark)', color: '#111216' }, { media: '(prefers-color-scheme: light)', color: '#f8f7f5' }] };
 
@@ -16,7 +24,10 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href={GOOGLE_CSS} rel="stylesheet" />
       </head>
-      <body>{children}</body>
+      <body>{children}{gaId && /^G-[A-Z0-9]+$/.test(gaId) && <>
+        <Script id="ga-init" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});gtag('js',new Date());gtag('config',${JSON.stringify(gaId)});`}</Script>
+        <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+      </>}</body>
     </html>
   );
 }
