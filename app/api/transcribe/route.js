@@ -162,14 +162,14 @@ async function run(req, progress) {
     const wav = Buffer.from(await file.arrayBuffer());
     if (wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE' || wav.toString('ascii', 36, 40) !== 'data' || wav.readUInt16LE(20) !== 1 || wav.readUInt16LE(22) !== 1 || wav.readUInt32LE(24) !== 16000 || wav.readUInt16LE(34) !== 16 || wav.readUInt32LE(40) !== wav.length - 44 || (wav.length - 44) % 2 !== 0) fail('Expected 16 kHz mono PCM WAV audio.', 400);
     const duration = (wav.length - 44) / 32000;
-    progress('Transcribing audio and extracting word timestamps with Deepgram…');
+    progress('Generating captions…');
     const { model, originalText, words: rawWords, warnings } = await transcribe(wav, duration, mode);
     let words = rawWords;
     let fallback = null;
     let textProvider = 'Deepgram';
     if (mode === 'hinglish' && rawWords.some(w => /[\u0900-\u097f]/.test(w.text))) {
       provider = 'Gemini';
-      progress('Deepgram timestamps ready. Converting text to Hinglish with Gemini…');
+      progress('Converting to Hinglish…');
       try {
         const key = (req.headers.get('x-gemini-key') || process.env.GEMINI_API_KEY || '').trim();
         if (!key) fail('Gemini API key is missing. Add a key in API key settings or ask the administrator.', 401);
@@ -177,13 +177,13 @@ async function run(req, progress) {
         textProvider = 'Gemini';
       } catch (error) {
         const reason = error.safe ? error.message : providerMessage('Gemini', Number(error.status || error.code), error.name);
-        progress('Gemini conversion failed. Using Deepgram transcript and local Hinglish conversion…');
+        progress('Finalizing Hinglish captions…');
         words = rawWords.map(w => {
           const text = toHinglishFull(w.text);
           return { ...w, text: text && !/\s/.test(text) ? text : w.text, uncertain: true };
         });
         textProvider = 'Deepgram + local transliteration';
-        fallback = { provider: 'Gemini', reason, message: 'Gemini conversion failed. Captions recovered from Deepgram using local Hinglish conversion. Review spelling before export.' };
+        fallback = { provider: 'Gemini', reason, message: 'Hinglish captions ready. Review spelling before export.' };
       }
     }
     if (DEBUG) console.table(words.map((w, i) => ({ index: i, original: rawWords[i].text, final: w.text, start: w.timestamp[0], end: w.timestamp[1] })));

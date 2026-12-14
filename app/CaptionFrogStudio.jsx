@@ -25,11 +25,16 @@ const save = (blob, name) => {
   a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 };
 const friendlyError = e => {
-  if (['NotAllowedError', 'SecurityError'].includes(e.name)) return 'Browser access blocked. Check the site permissions using the icon beside the address bar, allow the relevant blocked access, then reload. Local video upload does not require microphone permission.';
+  if (['NotAllowedError', 'SecurityError'].includes(e.name)) return 'Browser access blocked. Check site permissions and retry.';
   if (e.name === 'EncodingError' || e.name === 'NotSupportedError') return 'Cannot decode this video/audio format. Try an MP4 with H.264 video and AAC audio.';
   if (e.name === 'NotReadableError') return 'Cannot read the file. Copy it to a local folder and select it again.';
-  if (/failed to fetch|networkerror|load failed/i.test(e.message)) return 'Network error. Check internet, VPN or blocked requests, then retry.';
-  return e.message || 'Unexpected error. Please retry.';
+  if (/failed to fetch|networkerror|load failed/i.test(e.message)) return 'Connection interrupted. Check your internet and retry.';
+  const message = String(e.message || '');
+  if (/no speech/i.test(message)) return 'No speech detected. Try a video with clear audio.';
+  if (/quota|rate limit|too many/i.test(message)) return 'Service busy. Please try again later.';
+  if (/timed out|timeout/i.test(message)) return 'Request timed out. Try again or use a shorter video.';
+  if (/Deepgram|Gemini|Azure|transcription token|token service|transcription is not configured|API key|service configuration/i.test(message)) return 'Caption service unavailable. Please try again later.';
+  return message || 'Unexpected error. Please retry.';
 };
 const norm = (s) => s.split(/\s+/).filter(Boolean).join(' ');
 
@@ -495,9 +500,9 @@ export default function CaptionFrogStudio() {
     operation.current = true; setImportName(f.name); setBusy('Preparing video…'); setStorageNote('');
     try {
       if (!await saveBeforeSwitch()) return;
-      setBusy('Checking video fingerprint…');
+      setBusy('Checking video…');
       let id = null; let previous = null; mediaSaved.current = false;
-      try { id = await fingerprint(f); } catch { setStorageNote('Video fingerprint unavailable. Duplicate detection is disabled for this session.'); }
+      try { id = await fingerprint(f); } catch { setStorageNote('Duplicate check unavailable. You can still edit.'); }
       try { if (id) { previous = await getLocal('projects', id); setBusy('Saving video on this device…'); await saveRecentMedia(id, f); mediaSaved.current = true; } } catch { setStorageNote('Video could not be saved locally. Editing is still available.'); }
       await openProject(f, id, previous);
     } catch (e) { mediaSaved.current = false; setStorageNote('Could not open video: ' + friendlyError(e)); }
@@ -533,7 +538,7 @@ export default function CaptionFrogStudio() {
   async function generate() {
     if (!file || busy || operation.current || exportLock.current) return;
     if (caps.length && !(await ask('Apply selected language? Locked captions keep their text and timing; unlocked captions may be replaced.', 'Apply language'))) return;
-    operation.current = true; setBusy('Checking caption cache…');
+    operation.current = true; setBusy('Preparing captions…');
     setErr(''); setNote(''); setProg(0);
     try {
       let cache = memoryCache.current;
@@ -545,7 +550,7 @@ export default function CaptionFrogStudio() {
         setBusy('Reading audio…');
         const audio = await decodeAudio(file);
         duration = Math.min(audio.length / 16000, Number.isFinite(vref.current?.duration) ? vref.current.duration : Infinity);
-        setBusy('Uploading audio to Deepgram…');
+        setBusy('Uploading audio…');
         const fd = new FormData();
         const wav = encodeWav(audio);
         if (DEBUG) console.log('[Gemini audio]', { videoDuration: vref.current?.duration, audioDuration: audio.length / 16000, samples: audio.length, wavBytes: wav.size });
@@ -596,16 +601,17 @@ export default function CaptionFrogStudio() {
             j = { ...original, words, warn: lang === 'hinglish' ? original.warn : 'Translated word timings are estimated. Review synchronization before export.' };
             cache[cacheKey] = j; await storeCache();
           }
-        } catch (e) { j = original; if (lang === 'hinglish') { j = { ...original, words: original.words.map(w => { const text = toHinglishFull(w.text); return { ...w, text: text && !/\s/.test(text) ? text : w.text, uncertain: true }; }), fallback: { message: 'Gemini failed. Local Hinglish conversion used; review spelling.', reason: friendlyError(e) } }; } else { appliedLang = 'original'; j = { ...j, fallback: { message: 'Language conversion failed. Original captions restored.', reason: friendlyError(e) } }; } }
+        } catch (e) { console.warn('[Caption language conversion]', e); j = original; if (lang === 'hinglish') { j = { ...original, words: original.words.map(w => { const text = toHinglishFull(w.text); return { ...w, text: text && !/\s/.test(text) ? text : w.text, uncertain: true }; }), fallback: { message: 'Hinglish captions ready. Review spelling before export.', reason: friendlyError(e) } }; } else { appliedLang = 'original'; j = { ...j, fallback: { message: 'Translation unavailable. Original captions are ready.', reason: friendlyError(e) } }; } }
       }
 
       const warnings = [...(j.warnings || [])];
       const nextCaps = buildCaptions(j.words, appliedLang, duration, warnings);
       if (!nextCaps.length) throw new Error('No valid word timestamps returned.');
-      setNote([j.fallback?.message || 'Captions generated successfully.', j.fallback?.reason, j.timing === 'deepgram-boundary-corrected' ? 'Overlapping provider timestamps were shortened to the next word boundary; review flagged words.' : '', j.warn].filter(Boolean).join(' '));
+      setNote(appliedLang !== lang ? 'Translation unavailable. Original captions are ready.' : j.fallback && appliedLang === 'hinglish' ? 'Hinglish captions ready. Review spelling before export.' : j.timing === 'deepgram-boundary-corrected' || (appliedLang !== 'original' && appliedLang !== 'hinglish' && j.warn?.includes('estimated')) ? 'Captions ready. Review timing before export.' : 'Captions ready. Review before export.');
       setReviewWarnings(warnings); resetCaps(preserveLocked(capsRef.current, nextCaps)); setCaptionLang(appliedLang); setPanel('caps'); setProg(1);
       seek(0);
     } catch (e) {
+      console.error('[Caption generation]', e);
       setErr(friendlyError(e));
     } finally { operation.current = false; setBusy(''); }
   }
@@ -677,7 +683,7 @@ export default function CaptionFrogStudio() {
   const closeStylePopup = async () => { if (await ask("Close style timeline? Any unsaved changes will be discarded.", "Close editor")) setStylePopup(false); };
   const addAtPlayhead = async () => {
     const n = addAt(capsRef.current, t, dur);
-    if (n === capsRef.current) { setNote('Move the playhead to a free gap of at least 0.2 seconds. Shorten adjacent captions if needed.'); setNoteDismissed(false); setNoteOpen(true); }
+    if (n === capsRef.current) { setNote('Choose a free gap of at least 0.2 seconds.'); setNoteDismissed(false); setNoteOpen(true); }
     else if (await ask(`Add a new caption at ${t.toFixed(2)} seconds? A placeholder “New text” will be inserted into the free gap. You can edit it afterward.`, "Add caption")) { commit(n); setSel(n.findIndex(c => c.start === t)); notifySuccess('Caption added successfully.'); }
   };
   const selectCap = (i) => { setSel(i); if (capsRef.current[i]) seek(capsRef.current[i].start); };
@@ -689,7 +695,7 @@ export default function CaptionFrogStudio() {
   const onDel = async (i) => { if (!(await ask("Remove this caption? You can undo this edit.", "Remove"))) return; commit(removeCap(capsRef.current, i)); setSel(-1); notifySuccess("Caption deleted."); };
   const onAdd = async (i) => {
     const next = addAfter(capsRef.current, i, dur || Infinity);
-    if (next === capsRef.current) { setNote('No free gap here. Shorten the previous caption end or move the next caption start to leave at least 0.2 seconds, then try Add again.'); setNoteDismissed(false); setNoteOpen(true); } else if (await ask("Insert a new caption after this one?", "Add caption")) { commit(next); setSel(i + 1); notifySuccess("Caption added successfully."); }
+    if (next === capsRef.current) { setNote('No free gap here. Leave at least 0.2 seconds, then retry.'); setNoteDismissed(false); setNoteOpen(true); } else if (await ask("Insert a new caption after this one?", "Add caption")) { commit(next); setSel(i + 1); notifySuccess("Caption added successfully."); }
   };
   const tlBase = useRef({ g: '', s: 0, e: 0 });
   const onTl = (i, mode, d, g) => {
