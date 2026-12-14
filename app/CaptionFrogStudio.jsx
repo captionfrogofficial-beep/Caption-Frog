@@ -352,6 +352,32 @@ export default function CaptionFrogStudio() {
     tapRef.current = { side, at: Date.now(), timer: setTimeout(() => { tapRef.current = null; if (fullPreview) setPlayerControls(v => !v); else { const v = vref.current; if (v) { showFeedback({ action: v.paused ? "play" : "pause" }); toggle(); } } }, 300) };
   };
   const [previewHidden, setPreviewHidden] = useState(false);
+  const editorTabsRef = useRef(null);
+  const categoryListRef = useRef(null);
+  useEffect(() => {
+    const tabs = editorTabsRef.current;
+    if (!tabs) return;
+    const update = () => tabs.parentElement?.style.setProperty('--editor-tabs-height', `${tabs.offsetHeight}px`);
+    update();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    observer?.observe(tabs);
+    window.addEventListener('resize', update);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', update); };
+  });
+  function selectEditorTab(key) {
+    setPanel(key);
+    if (key === 'projects') refreshProjects();
+    if (key === 'gen' && window.matchMedia('(max-width: 900px)').matches) {
+      setPreviewHidden(false);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        previewRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      }));
+    }
+  }
+  function scrollStyleCategories(direction) {
+    const list = categoryListRef.current;
+    if (list) list.scrollBy({ top: direction * list.clientHeight * 0.8, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
   const [savedExport, setSavedExport] = useState(null);
   const [headerMenu, setHeaderMenu] = useState(false);
   const headerMenuRef = useRef(null);
@@ -932,9 +958,9 @@ export default function CaptionFrogStudio() {
         </section>
 
         <section className="panel">
-          <div className="tabs" role="tablist">
+          <div ref={editorTabsRef} className="tabs" role="tablist">
             {[['gen', 'Generate'], ['caps', 'Captions'], ['style', 'Style'], ['frame', 'Frame'], ['projects', 'My Projects']].map(([k, n]) => (
-              <button key={k} role="tab" aria-selected={panel === k} className={'tab' + (panel === k ? ' on' : '')} onClick={() => { setPanel(k); if (k === 'projects') refreshProjects(); }}>{n}</button>
+              <button key={k} role="tab" aria-selected={panel === k} className={'tab' + (panel === k ? ' on' : '')} onClick={() => selectEditorTab(k)}>{n}</button>
             ))}
           </div>
 
@@ -971,7 +997,7 @@ export default function CaptionFrogStudio() {
               <div className="style-tool-anchor"><div className="style-tools"><input id="style-sample" aria-label="Try your own sample text" title="Try your own sample text" className="capin" value={sample} maxLength={60} onChange={e => setSample(e.target.value)} />
                 <button type="button" className="ib style-search-toggle" aria-label="Search styles" aria-expanded={styleSearchOpen} aria-controls="style-search-field" onClick={() => setStyleSearchOpen(v => !v)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>{styleSearch && <span className="search-active-dot" />}</button></div>
                 <div className={'style-search-wrap' + (styleSearchOpen ? ' is-open' : '')}><input id="style-search-field" className="capin style-search" aria-label="Search styles" placeholder="Search style or font…" value={styleSearch} onChange={e => setStyleSearch(e.target.value)} onKeyDown={e => { if (e.key === "Escape" || e.key === "Enter") setStyleSearchOpen(false); }} />{styleSearch && <button type="button" className="ib" aria-label="Clear style search" onClick={() => setStyleSearch('')}>×</button>}<button type="button" className="ib style-search-done" aria-label="Close search" onClick={() => setStyleSearchOpen(false)}><HeaderIcon name="close" /></button></div></div>
-              <div className="style-filters">{[['all', 'All'], ...STYLE_GROUPS].map(([id, label]) => <button key={id} className={'tab' + (styleGroup === id ? ' on' : '')} onClick={() => setStyleGroup(id)}>{label}</button>)}</div>
+              <div className="editor-category-wrap"><div ref={categoryListRef} className="style-filters" aria-label="Caption style categories">{[['all', 'All'], ...STYLE_GROUPS].map(([id, label]) => <button key={id} className={'tab' + (styleGroup === id ? ' on' : '')} onClick={() => setStyleGroup(id)}>{label}</button>)}</div><div className="editor-category-scroll"><button type="button" className="tab" aria-label="Scroll categories up" onClick={() => scrollStyleCategories(-1)}>↑</button><button type="button" className="tab" aria-label="Scroll categories down" onClick={() => scrollStyleCategories(1)}>↓</button></div></div>
               <p className="preset-help">Tap a style to apply it; preview motion below. Select a look to apply it to your video.</p><div className="grid style-grid">
                 {STYLES.filter(s => matchesStyleGroup(s, styleGroup) && `${s.name} ${s.font}`.toLowerCase().includes(styleSearch.toLowerCase())).map((s) => (
                   <button key={s.id} className={'sty' + (st.id === s.id ? ' on' : '')} onClick={() => setSt(s)} aria-label={s.name} aria-pressed={st.id === s.id}
