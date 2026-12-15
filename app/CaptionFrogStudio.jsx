@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { captionLayout, captionMotion, wordScale, wordFonts, styleAt, rangeFonts, individualMotion, wordDecoration } from '../lib/caption-render';
+import { captionLayout, captionMotion, wordScale, wordFonts, styleAt, rangeFonts, individualMotion, wordDecoration, wordFx, wordFxCss } from '../lib/caption-render';
 import { STYLES, FONTS, ANIMS, FRAMES, FITS, STYLE_GROUPS, matchesStyleGroup } from '../lib/styles';
 import { buildCaptions, capText, decodeAudio, encodeWav, toSRT } from '../lib/captions';
 import { buildASS, ensureFonts, exportVideo, makeMeasure, outSize } from '../lib/export';
@@ -11,6 +11,7 @@ import useConfirm from '../components/useConfirm';
 import PositionTimeline from '../components/PositionTimeline';
 import { preserveLocked, addAt } from '../lib/editing';
 import WordTimeline from '../components/WordTimeline';
+import ColorField from '../components/ColorField';
 import Timeline from '../components/Timeline';
 import { DonateCard, DonateModal } from '../components/Donate';
 
@@ -792,6 +793,13 @@ export default function CaptionFrogStudio() {
   const revealed = cur ? cur.words.filter(w => t >= w.s).length : 0;
   const shown = cur ? (liveStyle.anim === 'reveal' ? cur.words.slice(0, revealed) : cur.words) : [];
   const upd = (k, v) => setSt((s) => ({ ...s, [k]: v }));
+  // Picking a caption style replaces custom font/colour/motion tweaks, so ask first (Undo also restores them).
+  const pickStyle = async (s) => {
+    const base = STYLES.find(x => x.id === st.id);
+    const customised = !!base && JSON.stringify(base) !== JSON.stringify(st);
+    if (customised && !(await ask(`Applying “${s.name}” will replace the custom font, colours, motion and other style changes you made. You can bring them back with Undo.`, 'Apply style'))) return;
+    setSt(s);
+  };
   const out = outSize(frame, quality, dims.w, dims.h);
   const [fontRevision, setFontRevision] = useState(0);
   const fontKey = JSON.stringify([...new Set([...wordFonts(caps, fname), ...rangeFonts(pos)])]);
@@ -945,7 +953,7 @@ export default function CaptionFrogStudio() {
                         const w = item.word, on = t >= w.s && t < w.e; const wm = individualMotion(w, liveStyle, t), d = wordDecoration(w, item.px * displayScale, liveStyle, on);
                         return <span key={item.index} style={{
                           position: 'absolute', whiteSpace: 'pre', left: `calc(50% + ${item.x * displayScale + wm.dx * item.px * displayScale}px)`, top: `calc(50% + ${(line.y + (wm.dy || 0) * item.px) * displayScale}px)`,
-                          transform: `translate(-50%, -50%) scale(${wm.scale})`, fontFamily: `'${item.font}', 'Hind', sans-serif`, fontWeight: item.weight, fontSize: item.px * displayScale, color: w.style?.color || (on && hl ? liveStyle.c2 : liveStyle.c1), opacity: wm.opacity * (liveStyle.dim && !on ? .6 : 1), background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius,
+                          transform: `translate(-50%, -50%) scale(${wm.scale})`, fontFamily: `'${item.font}', 'Hind', sans-serif`, fontWeight: item.weight, ...wordFxCss(wordFx(w, liveStyle), item.px * displayScale), fontSize: item.px * displayScale, color: w.style?.color || (on && hl ? liveStyle.c2 : liveStyle.c1), opacity: wm.opacity * (liveStyle.dim && !on ? .6 : 1), background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius,
                           textShadow: [(w.style?.shadow ?? liveStyle.shadow) > 0 ? `0 ${fs * (w.style?.shadow ?? liveStyle.shadow)}px ${fs * (w.style?.shadow ?? liveStyle.shadow) * .6}px #0009` : '', liveStyle.glow && (liveStyle.glowStrength ?? 100) > 0 ? `0 0 ${fs * .5 * (liveStyle.glowStrength ?? 100) / 100}px ${liveStyle.c2}` : ''].filter(Boolean).join(', ') || 'none'
                         }}>{item.text}</span>;
                       }))}
@@ -974,11 +982,11 @@ export default function CaptionFrogStudio() {
           {wordPopup && <dialog ref={wordDialog} className="cf-word-dialog" aria-label="Edit words" onCancel={e => { e.preventDefault(); closeWordPopup(); }}>
             <div className="cf-word-dialog-body">
               <div className="cf-word-dialog-header"><strong>Edit words</strong><button type="button" className="btn ghost sm" aria-label="Close word editor" autoFocus onClick={closeWordPopup}>× Close</button></div>
-              <WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onSuccess={message => { notifySuccess(message); setWordPopup(false); }} disabled={!!busy} />
+              <WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onSuccess={(message, keepOpen) => { notifySuccess(message); if (!keepOpen) setWordPopup(false); }} disabled={!!busy} />
             </div>
           </dialog>}
 
-          {stylePopup && <dialog ref={styleDialog} className="cf-word-dialog cf-style-dialog" aria-label="Caption style timeline" onCancel={e => { e.preventDefault(); closeStylePopup(); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Caption style timeline</strong><button type="button" className="btn ghost sm" aria-label="Close style timeline" onClick={closeStylePopup}>× Close</button></div><PositionTimeline caps={caps} scale={scale} st={st} pos={pos} setPos={setPos} t={t} duration={dur} disabled={!!busy} onSuccess={message => { setStylePopup(false); notifySuccess(message); }} expanded /></div></dialog>}
+          {stylePopup && <dialog ref={styleDialog} className="cf-word-dialog cf-style-dialog" aria-label="Caption style timeline" onCancel={e => { e.preventDefault(); closeStylePopup(); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Caption style timeline</strong><button type="button" className="btn ghost sm" aria-label="Close style timeline" onClick={closeStylePopup}>× Close</button></div><PositionTimeline caps={caps} scale={scale} st={st} pos={pos} setPos={setPos} t={t} duration={dur} disabled={!!busy} onCommit={commit} onSuccess={(message, keepOpen) => { if (!keepOpen) setStylePopup(false); notifySuccess(message); }} expanded /></div></dialog>}
           {busy && (
             <div className="busy" role="status" aria-live="polite"><div className="mute">{busy}</div><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div>{exporting && <><button type="button" className="btn ghost sm export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></>}</div>
           )}
@@ -1033,7 +1041,7 @@ export default function CaptionFrogStudio() {
               <div className="editor-category-wrap"><CategoryRow rowRef={categoryListRef} className="style-filters" aria-label="Caption style categories">{[['all', 'All'], ...STYLE_GROUPS].map(([id, label]) => <button key={id} className={'tab' + (styleGroup === id ? ' on' : '')} onClick={() => setStyleGroup(id)}>{label}</button>)}</CategoryRow><div className="editor-category-scroll"><button type="button" className="tab" aria-label="Scroll categories left" onClick={() => scrollStyleCategories(-1)}>←</button><button type="button" className="tab" aria-label="Scroll categories right" onClick={() => scrollStyleCategories(1)}>→</button></div></div>
               <p className="preset-help">Tap a style to apply it; preview motion below. Select a look to apply it to your video.</p><div className="grid style-grid">
                 {STYLES.filter(s => matchesStyleGroup(s, styleGroup) && `${s.name} ${s.font}`.toLowerCase().includes(styleSearch.toLowerCase())).map((s) => (
-                  <button key={s.id} className={'sty' + (st.id === s.id ? ' on' : '')} onClick={() => setSt(s)} aria-label={s.name} aria-pressed={st.id === s.id}
+                  <button key={s.id} className={'sty' + (st.id === s.id ? ' on' : '')} onClick={() => pickStyle(s)} aria-label={s.name} aria-pressed={st.id === s.id}
                     style={{
                       fontFamily: `'${s.font}', sans-serif`, fontWeight: FONTS[s.font].w, textTransform: s.upper ? 'uppercase' : 'none', fontSize: 17, color: s.c1,
                       background: 'var(--card)', borderRadius: 12, WebkitTextStroke: s.sw ? `${s.sw * 12}px ${s.stroke}` : 0, paintOrder: 'stroke fill',
@@ -1062,24 +1070,28 @@ export default function CaptionFrogStudio() {
               <input type="range" min="0" max="30" value={Math.round(st.sw * 100)} onChange={(e) => upd('sw', +e.target.value / 100)} />
               <label className="lbl" htmlFor="caption-shadow">Text shadow {Math.round((st.shadow ?? 0) * 100)}%</label><input id="caption-shadow" type="range" min="0" max="30" value={Math.round((st.shadow ?? 0) * 100)} onChange={e => upd('shadow', +e.target.value / 100)} />
               <label className="lbl" htmlFor="caption-glow">Glow strength {st.glowStrength ?? 100}%</label><input id="caption-glow" type="range" min="0" max="100" value={st.glowStrength ?? 100} onChange={e => setSt(prev => ({ ...prev, glow: +e.target.value > 0, glowStrength: +e.target.value }))} />
+              <label className="lbl" htmlFor="caption-spacing">Letter spacing {st.spacing ?? 0}%</label><input id="caption-spacing" type="range" min="0" max="40" value={st.spacing ?? 0} onChange={e => upd('spacing', +e.target.value)} />
               <div className="lbl">Position X / Y (%) — or drag the caption on the video</div>
               <div className="f"><input type="number" min="0" max="100" value={Math.round(pos.x)} onChange={(e) => setPos({ ...pos, x: +e.target.value })} />
                 <input type="number" min="0" max="100" value={Math.round(pos.y)} onChange={(e) => setPos({ ...pos, y: +e.target.value })} />
                 <button className="btn ghost sm" onClick={() => setPos(p => ({ ...p, x: 50, y: 72 }))}>Reset</button></div>
               <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => setStylePopup(true)}>Open style timeline</button><div className="lbl">Colours: text · highlight · outline{st.box ? ' · box' : ''}</div>
               <div className="f">
-                <input type="color" value={st.c1} onChange={(e) => upd('c1', e.target.value)} aria-label="Text colour" />
-                <input type="color" value={st.c2} onChange={(e) => upd('c2', e.target.value)} aria-label="Highlight colour" />
-                <input type="color" value={st.stroke} onChange={(e) => upd('stroke', e.target.value)} aria-label="Outline colour" />
-                {st.box && <input type="color" value={st.box} onChange={(e) => upd('box', e.target.value)} aria-label="Box colour" />}
+                <ColorField value={st.c1} onChange={(v) => upd('c1', v)} label="Text colour" />
+                <ColorField value={st.c2} onChange={(v) => upd('c2', v)} label="Highlight colour" />
+                <ColorField value={st.stroke} onChange={(v) => upd('stroke', v)} label="Outline colour" />
+                {st.box && <ColorField value={st.box} onChange={(v) => upd('box', v)} label="Box colour" />}
               </div>
               <div className="chips">
                 <label className="chk">Text case <select value={st.textCase ?? (st.upper ? "upper" : "original")} onChange={e => upd("textCase", e.target.value)}><option value="original">Original</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label>
                 <label className="chk"><input type="checkbox" checked={st.dim} onChange={(e) => upd('dim', e.target.checked)} />Dim other words</label>
                 <label className="chk"><input type="checkbox" checked={st.glow} onChange={(e) => upd('glow', e.target.checked)} />Glow</label>
                 <label className="chk"><input type="checkbox" checked={!!st.hbox} onChange={(e) => upd('hbox', e.target.checked ? '#7C3AED' : null)} />Word highlight</label>
-                {st.hbox && <input type="color" value={st.hbox} onChange={(e) => upd('hbox', e.target.value)} aria-label="Word highlight colour" />}
+                {st.hbox && <ColorField value={st.hbox} onChange={(v) => upd('hbox', v)} label="Word highlight colour" />}
                 <label className="chk"><input type="checkbox" checked={!!st.box} onChange={(e) => upd('box', e.target.checked ? '#111111' : null)} />Box</label>
+                <label className="chk"><input type="checkbox" checked={!!st.italic} onChange={(e) => upd('italic', e.target.checked)} />Italic</label>
+                <label className="chk"><input type="checkbox" checked={!!st.underline} onChange={(e) => upd('underline', e.target.checked)} />Underline</label>
+                <label className="chk"><input type="checkbox" checked={!!st.strike} onChange={(e) => upd('strike', e.target.checked)} />Strikethrough</label>
               </div>
               <button className="btn ghost sm" onClick={() => setSt(STYLES.find((s) => s.id === st.id) || STYLES[0])}>Reset style</button>
             </div>

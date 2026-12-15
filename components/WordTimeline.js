@@ -1,27 +1,128 @@
 'use client';
 import useConfirm from './useConfirm';
-import { FONTS, ANIMS } from '../lib/styles';
-import { wordFont, wordText, wordDecoration, individualMotion, captionMotion } from '../lib/caption-render';
-import { ensureFonts } from '../lib/export';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { editWord, insertWord, fmt } from '../lib/editing';
-import StylePresetSelect from './StylePresentSelect';
+import ColorField from './ColorField';
+import { BASE_DRAFT, toWordStyle, patchOf, useStyleDraft, WordStylePanel, WordsPreview } from './WordStyle';
+
+const DEV = /[\u0900-\u097f]/;
+const key = (a, b) => a + ':' + b;
+
 export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disabled, st, fname, onSuccess }) {
     const [ask, confirmation] = useConfirm();
-    const [selected, setSelected] = useState(null), [draft, setDraft] = useState({}), [message, setMessage] = useState(''), [newWord, setNewWord] = useState('');
+    const [selected, setSelected] = useState(null), [message, setMessage] = useState(''), [newWord, setNewWord] = useState(''), [done, setDone] = useState('');
+    const [multi, setMulti] = useState(false), [picked, setPicked] = useState([]), [perWord, setPerWord] = useState({});
+    const { draft, setDraft, touched, setTouched, update } = useStyleDraft(multi);
     const [i, j] = selected || [-1, -1]; const c = caps[i], w = c?.words[j];
-    const previewWord = { t: draft.text || '', style: draft };
-    const previewFont = wordFont(previewWord, fname);
-    const [elapsed, setElapsed] = useState(0);
-    useEffect(() => { let id; let start; const tick = now => { start ??= now; setElapsed(((now - start) % 1500) / 1000); id = requestAnimationFrame(tick); }; id = requestAnimationFrame(tick); return () => cancelAnimationFrame(id); }, [draft.animation, st.anim, selected]);
-    const anim = draft.animation || st.anim; const motion = individualMotion({ s: 0, e: 1.5, style: { animation: anim } }, st, elapsed);
-    const shadow = draft.shadow ?? st.shadow ?? 0;
-    useEffect(() => { if (previewFont) ensureFonts([previewFont]).catch(() => { }); }, [previewFont]);
-    const initialDraft = useRef(null);
-    const choose = async (a, b) => { if (a === i && b === j) return; if (selected && (JSON.stringify(draft) !== initialDraft.current || newWord.trim()) && !(await ask('Switch words and discard unsaved changes?', 'Switch word'))) return; const v = caps[a].words[b]; setSelected([a, b]); setNewWord(''); const nextDraft = { ...v.style, text: v.t, start: String(v.s), end: String(v.e), color: v.style?.color || '', font: v.style?.font || '', size: v.style?.size || 100, shadow: v.style?.shadow ?? null, textCase: v.style?.textCase || "" }; initialDraft.current = JSON.stringify(nextDraft); setDraft(nextDraft); setMessage(''); onSeek(v.s); };
+    const initialDraft = useRef(null), lastPick = useRef(null), doneTimer = useRef(null);
+    const flat = caps.flatMap((cap, a) => cap.words.map((_, b) => [a, b]));
+    const pickedKeys = new Set(picked.map(([a, b]) => key(a, b)));
+    const hindi = multi ? picked.some(([a, b]) => DEV.test(caps[a]?.words[b]?.t || '')) : DEV.test(draft.text || '');
+    const dirty = () => selected && (JSON.stringify(draft) !== initialDraft.current || newWord.trim());
+    const flash = text => { setDone(text); clearTimeout(doneTimer.current); doneTimer.current = setTimeout(() => setDone(''), 2500); };
+
+    const choose = async (a, b, ev) => {
+        if (multi) { pick(a, b, ev); return; }
+        if (a === i && b === j) return;
+        if (dirty() && !(await ask('Switch words and discard unsaved changes?', 'Switch word'))) return;
+        const v = caps[a].words[b]; setSelected([a, b]); setNewWord('');
+        const nextDraft = { ...v.style, text: v.t, start: String(v.s), end: String(v.e), color: v.style?.color || '', font: v.style?.font || '', size: v.style?.size || 100, shadow: v.style?.shadow ?? null, textCase: v.style?.textCase || '' };
+        initialDraft.current = JSON.stringify(nextDraft); setDraft(nextDraft); setMessage(''); onSeek(v.s);
+    };
+    const pick = (a, b, ev) => {
+        const idx = flat.findIndex(([x, y]) => x === a && y === b);
+        if (ev?.shiftKey && lastPick.current != null) {
+            const lo = Math.min(lastPick.current, idx), hi = Math.max(lastPick.current, idx);
+            setPicked(p => { const m = new Map(p.map(v => [v.join(':'), v])); flat.slice(lo, hi + 1).forEach(v => m.set(v.join(':'), v)); return [...m.values()]; });
+        } else {
+            lastPick.current = idx;
+            setPicked(p => p.some(([x, y]) => x === a && y === b) ? p.filter(([x, y]) => !(x === a && y === b)) : [...p, [a, b]]);
+            onSeek(caps[a].words[b].s);
+        }
+    };
     const discard = () => { initialDraft.current = null; setSelected(null); setDraft({}); setNewWord(''); setMessage(''); };
-    const apply = () => { if (!w || disabled) return; if (!String(draft.start).trim() || !String(draft.end).trim()) { setMessage('Enter both start and end times.'); return; } const next = editWord(caps, i, j, draft.text, Number(draft.start), Number(draft.end)); if (next === caps) { setMessage('Use one word and valid times within the neighbouring word boundaries. Shorten or move adjacent words first.'); return; } const style = { ...Object.fromEntries(["animation", "background", "borderColor", "borderWidth", "padding", "radius"].map(k => [k, draft[k]])), color: draft.color || undefined, font: draft.font || undefined, size: Number(draft.size) || 100, shadow: draft.shadow ?? undefined, textCase: draft.textCase || undefined }; onCommit(next.map((cap, a) => a === i ? { ...cap, words: cap.words.map((word, b) => b === j ? { ...word, style } : word) } : cap)); discard(); onSuccess?.('Word updated successfully.'); };
-    const add = async () => { if (disabled) return; const next = insertWord(caps, i, j, newWord, duration); if (next === caps) { setMessage('Enter one word. If there is no gap, shorten this word’s end or move the next word’s start to leave at least 0.05 seconds.'); return; } if (!(await ask(`Insert “${newWord}” after the selected word?`, "Add word"))) return; onCommit(next); discard(); onSuccess?.('Word added successfully.'); };
-    return <div className="cf-word-editor">{confirmation}<div className="mute">Select a word to edit its text or timing. Sentence grouping stays unchanged.</div><div className="cf-word-track" aria-label="Individual word timeline">{caps.map((cap, a) => cap.words.map((v, b) => <button type="button" key={`${a}:${b}`} className={'btn ghost sm' + (a === i && b === j ? ' cf-word-selected' : '')} aria-pressed={a === i && b === j} onClick={() => choose(a, b)}>{v.t}<small>{fmt(v.s)} – {fmt(v.e)}</small></button>))}</div>{w && <div className="cf-word-fields" key={`${i}:${j}`}><label>Word<input className="capin" value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} /></label><label>Start (sec)<input className="capin" type="number" step="0.01" value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} /></label><label>End (sec)<input className="capin" type="number" step="0.01" value={draft.end} onChange={e => setDraft({ ...draft, end: e.target.value })} /></label><div className="cf-word-live" aria-label="Live word preview"><small>Live preview · selected word</small><div key={draft.animation || st.anim} className={"cf-word-motion motion-" + (draft.animation || st.anim)} style={{ display: "inline-block", transform: `translate(${(motion.dx || 0) * 24}px,${(motion.dy || 0) * 100}px) scale(${motion.scale})`, opacity: motion.opacity, fontFamily: `"${previewFont}", Hind, sans-serif`, fontWeight: FONTS[previewFont]?.w, fontSize: 24 * (draft.size || 100) / 100, color: draft.color || st.c2, textShadow: shadow ? `0 ${24 * shadow}px ${24 * shadow * .6}px #0009` : 'none', WebkitTextStroke: st.sw ? `${24 * (draft.size || 100) / 100 * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', background: draft.background || st.hbox || "transparent", padding: (draft.padding || 0) * .24, border: `${(draft.borderWidth || 0) * .24}px solid ${draft.borderColor || "#ffffff"}`, borderRadius: (draft.radius || 0) * .24 }}>{wordText(previewWord, st)}</div></div><details open className="cf-word-style"><summary>Word styling</summary><div className="cf-word-style-grid"><label>Color<input type="color" value={draft.color || st.c2 || '#ffffff'} onChange={e => setDraft({ ...draft, color: e.target.value })} /></label><StylePresetSelect label="Apply a caption style to this word" onPick={s => { const hindi = /[\u0900-\u097f]/.test(draft.text || ''); const bg = s.hbox || s.box || ''; setDraft({ ...draft, font: hindi && !FONTS[s.font]?.dev ? draft.font : s.font, color: s.box ? s.c1 : s.c2, textCase: s.upper ? 'upper' : 'original', animation: s.anim && s.anim !== 'none' ? s.anim : '', background: bg, padding: bg ? (s.hbox ? 8 : 6) : 0, radius: bg ? (s.hbox ? 20 : 10) : 0, shadow: s.shadow ?? 0 }); }} />
-        <label>Font<select className="capin" value={draft.font} onChange={e => setDraft({ ...draft, font: e.target.value })}><option value="">Caption default</option>{Object.keys(FONTS).map(f => <option key={f} disabled={/[\u0900-\u097f]/.test(draft.text) && !FONTS[f].dev}>{f}</option>)}</select></label><label>Size ({draft.size}%)<input type="range" min="50" max="200" step="5" value={draft.size} onChange={e => setDraft({ ...draft, size: +e.target.value })} /></label><label>Text case<select className="capin" value={draft.textCase} onChange={e => setDraft({ ...draft, textCase: e.target.value })}><option value="">Caption default</option><option value="original">Original</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label><label>Shadow ({Math.round(shadow * 100)}%)<input type="range" min="0" max="30" value={Math.round(shadow * 100)} onChange={e => setDraft({ ...draft, shadow: +e.target.value / 100 })} /></label><label>Animation<select value={draft.animation || ''} onChange={e => setDraft({ ...draft, animation: e.target.value })}><option value="">Caption default</option>{ANIMS.map(([a, n]) => <option key={a} value={a}>{n}</option>)}</select></label><label>Background<input type="color" value={draft.background || '#000000'} onChange={e => setDraft({ ...draft, background: e.target.value })} /><button type="button" onClick={() => setDraft({ ...draft, background: '' })}>Clear</button></label><label>Border color<input type="color" value={draft.borderColor || '#ffffff'} onChange={e => setDraft({ ...draft, borderColor: e.target.value })} /></label>{[['borderWidth', 'Border width', 15], ['padding', 'Padding', 40], ['radius', 'Radius', 50]].map(([k, label, max]) => <label key={k}>{label}<input type="range" min="0" max={max} value={draft[k] || 0} onChange={e => setDraft({ ...draft, [k]: +e.target.value })} /></label>)}<button type="button" className="btn ghost sm" onClick={() => setDraft({ ...draft, animation: '', background: '', borderWidth: 0, borderColor: '', padding: 0, radius: 0, color: '', font: '', size: 100, shadow: null, textCase: '' })}>Reset style</button></div></details><div className="cf-word-save-actions"><button type="button" className="btn ghost sm" onClick={discard}>Don’t save</button><button type="button" className="btn sm" disabled={disabled} onClick={apply}>Save word</button></div><label>Insert after<input className="capin" value={newWord} onChange={e => setNewWord(e.target.value)} /></label><button className="btn ghost sm" disabled={disabled} onClick={add}>+ Add word</button></div>}{message && <dialog className="cf-check" aria-label="Please check this word" ref={el => { if (el && !el.open) el.showModal(); }} onClick={e => { if (e.target === e.currentTarget) setMessage(''); }} onCancel={e => { e.preventDefault(); e.stopPropagation(); setMessage(''); }}><div className="sheet"><h3>Please check</h3><p role="alert">{message}</p><button type="button" className="btn wide" autoFocus onClick={() => setMessage('')}>OK</button></div></dialog>}</div>;
+    const resetMulti = () => { setTouched([]); setPerWord({}); setDraft({ ...BASE_DRAFT }); };
+    const setMode = async next => {
+        if (next === multi) return;
+        if (!multi && dirty() && !(await ask('Switch to multiple words and discard unsaved changes?', 'Switch'))) return;
+        if (multi && (touched.length || Object.keys(perWord).length) && !(await ask('Switch to one word and discard style changes you have not applied?', 'Switch'))) return;
+        initialDraft.current = null; lastPick.current = null; setSelected(null); setNewWord(''); setMessage(''); setPicked([]); setTouched([]); setPerWord({}); setDone('');
+        setDraft(next ? { ...BASE_DRAFT } : {}); setMulti(next);
+    };
+
+    const apply = () => {
+        if (!w || disabled) return;
+        if (!String(draft.start).trim() || !String(draft.end).trim()) { setMessage('Enter both start and end times.'); return; }
+        const next = editWord(caps, i, j, draft.text, Number(draft.start), Number(draft.end));
+        if (next === caps) { setMessage('Use one word and valid times within the neighbouring word boundaries. Shorten or move adjacent words first.'); return; }
+        const style = toWordStyle(draft);
+        onCommit(next.map((cap, a) => a === i ? { ...cap, words: cap.words.map((word, b) => b === j ? { ...word, style } : word) } : cap));
+        discard(); onSuccess?.('Word updated successfully.');
+    };
+    const applyMany = async () => {
+        if (disabled || !picked.length) return;
+        if (!touched.length && !Object.keys(perWord).length) { setMessage('Change at least one style option (or a word colour) first, then apply.'); return; }
+        const patch = patchOf(draft, touched);
+        if (!(await ask(`Apply this style to ${picked.length} word${picked.length > 1 ? 's' : ''}?`, 'Apply'))) return;
+        const next = caps.map((cap, a) => cap.words.some((_, b) => pickedKeys.has(key(a, b))) ? { ...cap, locked: true, words: cap.words.map((word, b) => { const k = key(a, b); return pickedKeys.has(k) ? { ...word, style: { ...word.style, ...patch, ...(perWord[k] ? { color: perWord[k] } : {}) } } : word; }) } : cap);
+        const n = picked.length;
+        onCommit(next); resetMulti();
+        flash(`${n} word${n > 1 ? 's' : ''} styled`); onSuccess?.(`${n} word${n > 1 ? 's' : ''} styled successfully.`, true);
+    };
+    const add = async () => {
+        if (disabled) return;
+        const next = insertWord(caps, i, j, newWord, duration);
+        if (next === caps) { setMessage('Enter one word. If there is no gap, shorten this word’s end or move the next word’s start to leave at least 0.05 seconds.'); return; }
+        if (!(await ask(`Insert “${newWord}” after the selected word?`, 'Add word'))) return;
+        onCommit(next); discard(); onSuccess?.('Word added successfully.');
+    };
+
+    // Live preview: the sentence(s) of the selected word(s), with the pending style applied to them.
+    const picks = multi ? [...picked].sort((p, q) => p[0] - q[0] || p[1] - q[1]) : (w ? [[i, j]] : []);
+    const capIdx = [...new Set(picks.map(([a]) => a))];
+    const patch = multi ? patchOf(draft, touched) : null;
+    const rows = capIdx.slice(0, 3).map(a => ({
+        words: caps[a].words.map((v, b) => {
+            const on = multi ? pickedKeys.has(key(a, b)) : (a === i && b === j), k = key(a, b);
+            if (!on) return { t: v.t, on, style: v.style };
+            return multi ? { t: v.t, on, style: { ...v.style, ...patch, ...(perWord[k] ? { color: perWord[k] } : {}) } } : { t: draft.text || v.t, on, style: toWordStyle(draft) };
+        })
+    }));
+    const label = multi ? `Preview · ${picked.length} word${picked.length === 1 ? '' : 's'} selected` : 'Preview · selected word';
+    const sortedPicks = [...picks];
+
+    return <div className="cf-word-editor">{confirmation}
+        <div className="mute">{multi ? 'Tap words to select them (Shift + tap selects a range). Your style is applied to all selected words.' : 'Tap a word to edit its text, timing and style. Sentence grouping stays unchanged.'}</div>
+        <div className="cf-mode-switch" role="group" aria-label="Selection mode">
+            <button type="button" className={'btn sm' + (multi ? ' ghost' : '')} aria-pressed={!multi} onClick={() => setMode(false)}>One word</button>
+            <button type="button" className={'btn sm' + (multi ? '' : ' ghost')} aria-pressed={multi} onClick={() => setMode(true)}>Multiple words</button>
+            {multi && <><button type="button" className="btn ghost sm" onClick={() => { setPicked(flat); lastPick.current = null; }}>Select all</button><button type="button" className="btn ghost sm" disabled={!picked.length} onClick={() => { setPicked([]); lastPick.current = null; }}>Clear</button></>}
+        </div>
+        <div className="cf-word-track" aria-label="Individual word timeline">{caps.map((cap, a) => cap.words.map((v, b) => { const on = (a === i && b === j) || pickedKeys.has(key(a, b)); return <button type="button" key={key(a, b)} className={'btn ghost sm' + (on ? ' cf-word-selected' : '')} aria-pressed={on} onClick={e => choose(a, b, e)}>{v.t}<small>{fmt(v.s)} – {fmt(v.e)}</small></button>; }))}</div>
+
+        {(multi ? picked.length > 0 : !!w) && <WordsPreview rows={rows} more={capIdx.length - rows.length} label={label} st={st} fname={fname} />}
+        {multi && picked.length === 0 && <p className="mute">Select one or more words above to start styling.</p>}
+
+        {multi && picked.length > 0 && <div className="cf-word-fields">
+            <details className="cf-word-style"><summary>Different colour for each word (optional)</summary>
+                <div style={{ display: 'grid', gap: 8, maxHeight: 180, overflowY: 'auto' }}>{sortedPicks.map(([a, b]) => { const k = key(a, b), wd = caps[a]?.words[b]; if (!wd) return null; return <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><span style={{ minWidth: 64 }}>{wd.t}</span><ColorField label={`Colour for ${wd.t}`} value={perWord[k] || wd.style?.color || st.c2 || '#ffffff'} onChange={v => setPerWord(p => ({ ...p, [k]: v }))} /></label>; })}</div>
+            </details>
+            <WordStylePanel draft={draft} update={update} st={st} hindi={hindi} />
+            <div className="cf-word-save-actions cf-sticky-actions">{done && <p className="cf-done" role="status">✓ {done}</p>}<button type="button" className="btn ghost sm" onClick={resetMulti}>Undo changes</button><button type="button" className="btn sm" disabled={disabled} onClick={applyMany}>Apply to {picked.length} word{picked.length > 1 ? 's' : ''}</button></div>
+        </div>}
+
+        {!multi && w && <div className="cf-word-fields" key={`${i}:${j}`}>
+            <label>Word<input className="capin" value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} /></label>
+            <label>Start (sec)<input className="capin" type="number" step="0.01" value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} /></label>
+            <label>End (sec)<input className="capin" type="number" step="0.01" value={draft.end} onChange={e => setDraft({ ...draft, end: e.target.value })} /></label>
+            <WordStylePanel draft={draft} update={update} st={st} hindi={hindi} />
+            <details className="cf-word-style"><summary>Add a word after this one</summary>
+                <label>Insert after<input className="capin" value={newWord} onChange={e => setNewWord(e.target.value)} /></label>
+                <button className="btn ghost sm" disabled={disabled} onClick={add}>+ Add word</button>
+            </details>
+            <div className="cf-word-save-actions cf-sticky-actions"><button type="button" className="btn ghost sm" onClick={discard}>Don’t save</button><button type="button" className="btn sm" disabled={disabled} onClick={apply}>Save word</button></div>
+        </div>}
+
+        {message && <dialog className="cf-check" aria-label="Please check this word" ref={el => { if (el && !el.open) el.showModal(); }} onClick={e => { if (e.target === e.currentTarget) setMessage(''); }} onCancel={e => { e.preventDefault(); e.stopPropagation(); setMessage(''); }}><div className="sheet"><h3>Please check</h3><p role="alert">{message}</p><button type="button" className="btn wide" autoFocus onClick={() => setMessage('')}>OK</button></div></dialog>}
+    </div>;
 }

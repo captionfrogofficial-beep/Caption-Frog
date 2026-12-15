@@ -1,31 +1,85 @@
 'use client';
 import useConfirm from './useConfirm';
-import { FONTS, ANIMS } from '../lib/styles';
-import { useState, useEffect } from 'react';
-import { wordText, wordFont, individualMotion, captionMotion, wordDecoration } from '../lib/caption-render';
-import { ensureFonts } from '../lib/export';
-import StylePresetSelect from './StylePresentSelect';
-export default function PositionTimeline({ st, pos, setPos, t, duration, disabled, expanded = false, caps = [], scale = 100, onSuccess }) {
+import { FONTS } from '../lib/styles';
+import { useState, useRef } from 'react';
+import { BASE_DRAFT, patchOf, useStyleDraft, WordStylePanel, WordsPreview } from './WordStyle';
+
+const DEV = /[\u0900-\u097f]/;
+const f2 = v => (Math.round(v * 100) / 100).toFixed(2);
+
+// Time-based styling: pick a start/end, every word spoken in that window gets the chosen style.
+// Position (X/Y) is optional and never changes unless "Change position" is on.
+export default function PositionTimeline({ st, pos, setPos, t, duration, disabled, expanded = false, caps = [], onCommit, onSuccess }) {
     const [ask, confirmation] = useConfirm();
-    const [start, S] = useState(''), [end, E] = useState(''), [x, X] = useState('50'), [y, Y] = useState('20'), [smooth, M] = useState(true), [msg, Q] = useState('');
-    const [style, setStyle] = useState({}), [editing, setEditing] = useState(null);
+    const [start, S] = useState(() => f2(t || 0)), [end, E] = useState(() => f2(Math.min(duration || 0, (t || 0) + 3)));
+    const [x, X] = useState('50'), [y, Y] = useState('20'), [smooth, M] = useState(true), [usePos, setUsePos] = useState(false);
+    const [msg, Q] = useState(''), [ok, setOk] = useState(''), [editing, setEditing] = useState(null);
+    const { draft, setDraft, touched, setTouched, update } = useStyleDraft(true, BASE_DRAFT);
+    const timer = useRef(null);
     const ranges = pos.ranges || [];
-    const effective = { ...st, ...Object.fromEntries(Object.entries(style).filter(([, v]) => v !== undefined)) };
-    const lo = start === '' ? t : Number(start), hi = end === '' ? duration : Number(end);
-    const sample = caps.find(c => c.start <= t && c.end > t && t >= lo && t < hi) || caps.find(c => c.end > lo && c.start < hi);
-    const words = sample?.words || [{ t: 'Your', s: 0, e: .5 }, { t: 'caption', s: .5, e: 1 }, { t: 'preview', s: 1, e: 1.5 }];
-    const first = sample ? Math.max(sample.start, lo) : 0;
-    const length = Math.max(.1, sample ? Math.min(sample.end, hi) - first : 1.5);
-    const [elapsed, setElapsed] = useState(0), [replay, setReplay] = useState(0);
-    useEffect(() => { let id, origin; const tick = now => { origin ??= now; setElapsed(Math.min(length - .001, ((now - origin) / 1000) % (length + .65))); id = requestAnimationFrame(tick); }; id = requestAnimationFrame(tick); return () => cancelAnimationFrame(id); }, [sample, first, length, effective.anim, replay]);
-    const clock = first + elapsed, motion = captionMotion(effective.anim, Math.max(0, clock - (sample?.start || 0)));
-    const fallback = FONTS[effective.font] ? effective.font : 'Hind';
-    const fonts = [...new Set(words.map(w => wordFont(w, /[\u0900-\u097f]/.test(w.t) && !FONTS[fallback]?.dev ? 'Hind' : fallback)))];
-    const fontKey = JSON.stringify(fonts);
-    useEffect(() => { ensureFonts(JSON.parse(fontKey)).catch(() => { }); }, [fontKey]);
-    const px = 22 * scale / 100 * (effective.rangeSize || 100) / 100;
-    const preview = <div className="cf-word-live cf-range-live"><small>{sample ? 'Live caption preview · ' + first.toFixed(2) + 's' : 'Sample preview · no caption in selected range'}</small><div className="cf-range-stage"><div style={{ display: 'inline-block', maxWidth: '100%', background: effective.box || 'transparent', borderRadius: px * .3, padding: effective.box ? px * .12 : 0, opacity: motion.opacity, transform: `translate(${(motion.dx || 0) * 180}px,${motion.dy * 120}px) scale(${motion.scale})` }}>{words.filter(w => effective.anim !== 'reveal' || clock >= w.s).map((w, i) => { const active = clock >= w.s && clock < w.e; const font = wordFont(w, /[\u0900-\u097f]/.test(w.t) && !FONTS[fallback]?.dev ? 'Hind' : fallback); const size = px * (w.style?.size || 100) / 100; const m = individualMotion(w, effective, clock), d = wordDecoration(w, size, effective, active), shadow = w.style?.shadow ?? effective.shadow ?? 0; return <span key={i} style={{ display: 'inline-block', marginInline: '0.12em', fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, fontSize: size, color: w.style?.color || (active ? effective.c2 : effective.c1), opacity: m.opacity * (effective.dim && !active ? .6 : 1), transform: `translate(${m.dx * size}px,${(m.dy || 0) * size}px) scale(${m.scale})`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: effective.sw ? `${size * effective.sw}px ${effective.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: [shadow ? `0 ${px * shadow}px ${px * shadow * .6}px #0009` : '', effective.glow ? `0 0 ${px * .5 * (effective.glowStrength ?? 100) / 100}px ${effective.c2}` : ''].filter(Boolean).join(', ') || 'none' }}>{wordText(w, effective)}</span>; })}</div></div><button type="button" className="btn ghost sm" onClick={() => { setElapsed(0); setReplay(v => v + 1); }}>Replay animation</button><small>Individual word styles override range defaults.</small></div>;
-    async function add() { const r = { start: Number(start), end: Number(end), x: Number(x), y: Number(y), smooth, style }; if ([start, end, x, y].some(v => !v.trim()) || Object.values(r).slice(0, 4).some(v => !Number.isFinite(v)) || r.start < 0 || r.end > duration || r.end <= r.start || r.x < 0 || r.x > 100 || r.y < 0 || r.y > 100) { Q('Enter valid seconds and X/Y percentages within the video.'); return; } if (ranges.some((v, i) => i !== editing && r.start < v.end && r.end > v.start)) { Q('Ranges cannot overlap. Remove or edit the existing range first.'); return; } if (!(await ask(`Apply position and styling from ${r.start}s to ${r.end}s?`, "Save range"))) return; setPos(p => ({ ...p, ranges: [...(p.ranges || []).filter((_, i) => i !== editing), r].sort((a, b) => a.start - b.start) })); setEditing(null); Q(''); onSuccess?.(editing === null ? 'Style range added successfully.' : 'Style range updated successfully.'); }
-    return <details open={expanded || undefined} className="cf-position-ranges"><summary>Caption style timeline</summary>{confirmation}<p className="mute">Customize position and style for a time range. Unchanged settings inherit the global style.</p><fieldset disabled={disabled}>{preview}<div className="cf-word-fields"><label>Start (seconds)<input type="number" step=".01" value={start} onChange={e => S(e.target.value)} /></label><label>End (seconds)<input type="number" step=".01" value={end} onChange={e => E(e.target.value)} /></label><button className="btn ghost sm" onClick={() => S(t.toFixed(2))}>Use playhead as start</button><label>X (%)<input type="number" value={x} onChange={e => X(e.target.value)} /></label><label>Y (%)<input type="number" value={y} onChange={e => Y(e.target.value)} /></label><label><input type="checkbox" checked={smooth} onChange={e => M(e.target.checked)} /> Smooth entry</label><details open={expanded || undefined} className="cf-word-style"><summary>Range styling</summary><div className="cf-word-style-grid"><StylePresetSelect label="Apply a caption style to this range" onPick={s => setStyle({ ...style, font: s.font, c1: s.c1, c2: s.c2, stroke: s.stroke, sw: s.sw ?? 0, textCase: s.upper ? 'upper' : 'original', anim: s.anim, shadow: s.shadow ?? 0, glow: !!s.glow, box: s.box || null, hbox: s.hbox || null, dim: !!s.dim })} />
-        <label>Font<select value={style.font || ''} onChange={e => setStyle({ ...style, font: e.target.value || undefined })}><option value="">Default</option>{Object.keys(FONTS).map(f => <option key={f}>{f}</option>)}</select></label>{[['c1', 'Text'], ['c2', 'Highlight'], ['stroke', 'Outline'], ['box', 'Background']].map(([k, l]) => <label key={k}>{l}<input type="color" value={style[k] || (/^#[0-9a-f]{6}$/i.test(st?.[k] || '') ? st[k] : (k === 'box' ? '#000000' : '#ffffff'))} onChange={e => setStyle({ ...style, [k]: e.target.value })} /></label>)}<label>Size (%)<input type="number" min="50" max="200" value={style.rangeSize || 100} onChange={e => setStyle({ ...style, rangeSize: Math.max(50, Math.min(200, +e.target.value)) })} /></label><label>Shadow<input type="range" min="0" max="30" value={(style.shadow ?? st?.shadow ?? 0) * 100} onChange={e => setStyle({ ...style, shadow: +e.target.value / 100 })} /></label><label>Case<select value={style.textCase || ''} onChange={e => setStyle({ ...style, textCase: e.target.value || undefined })}>{['', 'original', 'upper', 'lower'].map(v => <option key={v} value={v}>{v || 'Default'}</option>)}</select></label><label>Animation<select value={style.anim || ''} onChange={e => setStyle({ ...style, anim: e.target.value || undefined })}><option value="">Default</option>{ANIMS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label><button type="button" onClick={() => setStyle({})}>Reset range style</button></div></details><button className="btn sm" onClick={add}>{editing === null ? 'Add range' : 'Save range'}</button><button className="btn ghost sm" onClick={() => { setEditing(null); setStyle({}); S(''); E(''); }}>Cancel</button></div>{ranges.map((r, i) => <div className="cf-position-row" key={i}><span>{r.start}–{r.end}s · X {r.x}% / Y {r.y}%</span><button className="btn ghost sm" onClick={() => { S(String(r.start)); E(String(r.end)); X(String(r.x)); Y(String(r.y)); M(r.smooth); setStyle(r.style || {}); setEditing(i); }}>Edit</button><button className="btn ghost sm" onClick={async () => { if (await ask("Remove this style range? Captions will use their default styling.", "Remove range")) { setPos(p => ({ ...p, ranges: p.ranges.filter((_, j) => j !== i) })); setEditing(null); setStyle({}); S(''); E(''); onSuccess?.('Style range removed.'); } }}>Remove</button></div>)}</fieldset><p role="status">{msg}</p></details>;
+
+    const lo = Number(start), hi = Number(end);
+    const valid = start.trim() !== '' && end.trim() !== '' && Number.isFinite(lo) && Number.isFinite(hi) && lo >= 0 && hi <= duration + 1e-6 && hi > lo;
+    const inRange = w => valid && w.e > lo && w.s < hi;
+    const hit = caps.map((cap, a) => ({ a, n: cap.words.filter(inRange).length })).filter(h => h.n);
+    const count = hit.reduce((s, h) => s + h.n, 0);
+    const hindi = caps.some(cap => cap.words.some(w => inRange(w) && DEV.test(w.t)));
+    const fname = FONTS[st.font] ? st.font : 'Hind';
+    const patch = patchOf(draft, touched);
+    const rows = hit.slice(0, 3).map(h => ({ words: caps[h.a].words.map(w => { const on = inRange(w); return { t: w.t, on, style: on ? { ...w.style, ...patch } : w.style }; }) }));
+    const label = valid ? `Preview · ${f2(lo)}s – ${f2(hi)}s · ${hit.length} caption${hit.length === 1 ? '' : 's'} · ${count} word${count === 1 ? '' : 's'} will be styled` : 'Preview · enter a valid start and end time';
+
+    const flash = text => { setOk(text); clearTimeout(timer.current); timer.current = setTimeout(() => setOk(''), 3000); };
+    const clearForm = () => { setTouched([]); setDraft({ ...BASE_DRAFT }); setEditing(null); setUsePos(false); Q(''); };
+
+    async function apply() {
+        Q('');
+        if (!valid) { Q('Enter valid start and end seconds within the video.'); return; }
+        const wantsStyle = touched.length > 0;
+        if (!wantsStyle && !usePos) { Q('Change at least one style option, or turn on “Change position”.'); return; }
+        if (wantsStyle && !count) { Q('No words are spoken in this time range. Move the start or end.'); return; }
+        const px = Number(x), py = Number(y);
+        if (usePos && ([x, y].some(v => !v.trim()) || !Number.isFinite(px) || !Number.isFinite(py) || px < 0 || px > 100 || py < 0 || py > 100)) { Q('Enter valid X/Y percentages within the video.'); return; }
+        if (usePos && ranges.some((v, i) => i !== editing && Number.isFinite(v.x) && lo < v.end && hi > v.start)) { Q('Position ranges cannot overlap. Remove or edit the existing one first.'); return; }
+        const what = [wantsStyle ? `styling to ${count} word${count === 1 ? '' : 's'}` : '', usePos ? 'a new position' : ''].filter(Boolean).join(' and ');
+        if (!(await ask(`Apply ${what} from ${f2(lo)}s to ${f2(hi)}s?`, 'Apply'))) return;
+        if (wantsStyle) onCommit(caps.map(cap => cap.words.some(inRange) ? { ...cap, locked: true, words: cap.words.map(w => inRange(w) ? { ...w, style: { ...w.style, ...patch } } : w) } : cap));
+        if (usePos || editing !== null) {
+            const old = editing !== null ? ranges[editing] : null;
+            const legacy = old?.style && Object.values(old.style).some(v => v !== undefined) ? old.style : null;
+            const r = usePos ? { start: lo, end: hi, x: px, y: py, smooth, style: legacy || {} } : legacy ? { start: lo, end: hi, style: legacy } : null;
+            setPos(p => ({ ...p, ranges: [...(p.ranges || []).filter((_, i) => i !== editing), ...(r ? [r] : [])].sort((a, b) => a.start - b.start) }));
+        }
+        const text = [wantsStyle ? `${count} word${count === 1 ? '' : 's'} styled` : '', usePos ? 'position saved' : ''].filter(Boolean).join(' · ');
+        setTouched([]); setDraft({ ...BASE_DRAFT }); setEditing(null); setUsePos(false);
+        flash(text); onSuccess?.(text.charAt(0).toUpperCase() + text.slice(1) + '.', true);
+    }
+
+    return <details open={expanded || undefined} className="cf-position-ranges"><summary>Caption style timeline</summary>{confirmation}
+        <p className="mute">Choose a time range. Every word spoken in it gets the style you pick below. Position stays as it is unless you turn it on.</p>
+        <fieldset disabled={disabled}>
+            <div className="cf-word-fields">
+                <label>Start (seconds)<input type="number" step=".01" value={start} onChange={e => S(e.target.value)} /></label>
+                <label>End (seconds)<input type="number" step=".01" value={end} onChange={e => E(e.target.value)} /></label>
+                <button type="button" className="btn ghost sm" onClick={() => S(f2(t))}>Start = playhead</button>
+                <button type="button" className="btn ghost sm" onClick={() => E(f2(t))}>End = playhead</button>
+            </div>
+            <WordsPreview rows={rows} more={hit.length - rows.length} label={label} empty="No words are spoken in this range." st={st} fname={fname} />
+            <div className="cf-word-fields">
+                <WordStylePanel draft={draft} update={update} st={st} hindi={hindi} />
+                <details className="cf-word-style" open={usePos || editing !== null || undefined}><summary>Change caption position (optional)</summary>
+                    <label><input type="checkbox" checked={usePos} onChange={e => setUsePos(e.target.checked)} /> Move captions in this range</label>
+                    {usePos && <div className="cf-word-style-grid"><label>X (%)<input type="number" value={x} onChange={e => X(e.target.value)} /></label><label>Y (%)<input type="number" value={y} onChange={e => Y(e.target.value)} /></label><label><input type="checkbox" checked={smooth} onChange={e => M(e.target.checked)} /> Smooth entry</label></div>}
+                </details>
+                <div className="cf-word-save-actions cf-sticky-actions">
+                    {(msg || ok) && <p className="cf-done" role="status">{msg || `✓ ${ok}`}</p>}
+                    <button type="button" className="btn ghost sm" onClick={clearForm}>Clear</button>
+                    <button type="button" className="btn sm" disabled={!valid} onClick={apply}>{editing !== null ? 'Save changes' : count ? `Apply to ${count} word${count === 1 ? '' : 's'}` : 'Apply'}</button>
+                </div>
+            </div>
+            {ranges.length > 0 && <div><small className="mute">Saved position ranges</small>{ranges.map((r, i) => <div className="cf-position-row" key={i}><span>{r.start}–{r.end}s · {Number.isFinite(r.x) ? `X ${r.x}% / Y ${r.y}%` : 'Style (older)'}</span>
+                {Number.isFinite(r.x) && <button type="button" className="btn ghost sm" onClick={() => { S(String(r.start)); E(String(r.end)); setUsePos(true); X(String(r.x)); Y(String(r.y)); M(r.smooth ?? true); setEditing(i); }}>Edit</button>}
+                <button type="button" className="btn ghost sm" onClick={async () => { if (await ask('Remove this range? Captions will use their default position and styling there.', 'Remove range')) { setPos(p => ({ ...p, ranges: p.ranges.filter((_, j) => j !== i) })); clearForm(); flash('Range removed'); onSuccess?.('Range removed.', true); } }}>Remove</button></div>)}</div>}
+        </fieldset>
+    </details>;
 }

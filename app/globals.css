@@ -7016,3 +7016,145 @@ html[data-theme='light'] .cf-font-sample b {
   color: var(--mute);
   font-size: 13px;
 }
+
+/* Word editor + style timeline: sticky preview/actions and a calmer layout on phones. */
+.cf-sticky-preview {
+  position: sticky;
+  top: 60px;
+  z-index: 4;
+  margin: 6px 0 10px;
+  max-height: 26vh;
+  overflow: auto;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.cf-word-live.cf-sticky-preview > div.cf-prev-row {
+  display: block;
+  min-height: 0;
+  margin: 3px auto;
+  width: fit-content;
+}
+.cf-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  background: var(--surface, var(--bg));
+  padding: 8px 0;
+  margin-top: 8px;
+  border-top: 1px solid var(--line, #555);
+}
+.cf-mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 2px;
+}
+.cf-mode-switch > button {
+  flex: 1 1 110px;
+  min-height: 40px;
+}
+.cf-style-panel .cf-word-style {
+  border: 1px solid var(--line, #555);
+  border-radius: 10px;
+  padding: 2px 10px 8px;
+}
+.cf-style-panel .cf-word-style-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.cf-done {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .cf-sticky-preview {
+    max-height: 22vh;
+  }
+}
+
+/* Alignment: every control in the word / range style panels sits on the same grid, label on top. */
+.cf-style-panel .cf-word-style-grid {
+  align-items: start;
+}
+.cf-field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  font-size: 12px;
+}
+.cf-field.full {
+  grid-column: 1 / -1;
+}
+.cf-field-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cf-style-panel select,
+.cf-style-panel input[type='text'],
+.cf-word-fields .capin {
+  min-height: 40px;
+  box-sizing: border-box;
+  width: 100%;
+}
+.cf-style-panel input[type='range'] {
+  min-height: 40px;
+  margin: 0;
+  width: 100%;
+}
+.cf-style-panel .cf-color-field,
+.cf-word-fields .cf-color-field {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.cf-color-field input[type='color'] {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex: none;
+}
+.cf-color-field .capin {
+  flex: 1 1 70px;
+  min-width: 0;
+  width: auto;
+}
+.cf-color-field .btn {
+  min-height: 40px;
+  padding: 0 10px;
+  flex: none;
+}
+.cf-color-field small {
+  flex-basis: 100%;
+}
+.cf-color-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cf-color-line .cf-color-field {
+  flex: 1;
+}
+.cf-fx-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.cf-style-panel .cf-word-style-grid label.cf-inline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.cf-style-panel .cf-word-style-grid label.cf-inline input {
+  width: auto;
+  min-height: 0;
+}
+.cf-position-ranges .cf-word-fields > button,
+.cf-word-editor .cf-word-fields > button {
+  min-height: 40px;
+}
