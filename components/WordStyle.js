@@ -5,6 +5,7 @@ import { wordFont, wordText, wordDecoration, individualMotion, wordFx, wordFxCss
 import { ensureFonts } from '../lib/export';
 import StylePresetSelect from './StylePresentSelect';
 import ColorField from './ColorField';
+import useConfirm from './useConfirm';
 
 // Shared by "Edit words" (one / many words) and "Style timeline" (all words in a time range).
 export const BASE_DRAFT = { color: '', font: '', size: 100, shadow: null, textCase: '' };
@@ -13,7 +14,7 @@ export const toWordStyle = d => ({
     ...Object.fromEntries(['animation', 'background', 'borderColor', 'borderWidth', 'padding', 'radius'].map(k => [k, d[k]])),
     color: d.color || undefined, font: d.font || undefined, size: Number(d.size) || 100,
     shadow: d.shadow ?? undefined, textCase: d.textCase || undefined,
-    italic: d.italic, underline: d.underline, strike: d.strike, spacing: d.spacing
+    italic: d.italic, underline: d.underline, strike: d.strike, spacing: d.spacing, gap: d.gap
 });
 // Only the options the user actually touched, so words keep the rest of their own styling.
 export const patchOf = (d, keys) => { const full = toWordStyle(d); return Object.fromEntries(keys.filter(k => k in full).map(k => [k, full[k]])); };
@@ -33,12 +34,16 @@ export function useStyleDraft(track, initial = {}) {
 const Field = ({ label, full, children }) => <label className={'cf-field' + (full ? ' full' : '')}><span className="cf-field-label">{label}</span>{children}</label>;
 
 export function WordStylePanel({ draft, update, st, hindi }) {
+    const [ask, confirmation] = useConfirm();
     const set = (k, v) => update({ ...draft, [k]: v });
     const shadow = draft.shadow ?? st.shadow ?? 0, spacing = draft.spacing ?? st.spacing ?? 0;
-    const RESET = { animation: '', background: '', borderWidth: 0, borderColor: '', padding: 0, radius: 0, color: '', font: '', size: 100, shadow: null, textCase: '', italic: undefined, underline: undefined, strike: undefined, spacing: undefined };
+    const RESET = { animation: '', background: '', borderWidth: 0, borderColor: '', padding: 0, radius: 0, color: '', font: '', size: 100, shadow: null, textCase: '', italic: undefined, underline: undefined, strike: undefined, spacing: undefined, gap: undefined };
+    const custom = Object.keys(RESET).some(k => { const v = draft[k]; return v !== undefined && v !== null && v !== '' && v !== RESET[k]; });
+    const gap = draft.gap ?? st.wordGap ?? 100;
     return (
         <div className="cf-style-panel" style={{ gridColumn: '1 / -1', display: 'grid', gap: 8, minWidth: 0 }}>
-            <StylePresetSelect label="Quick style" onPick={s => {
+            <StylePresetSelect label="Quick style" onPick={async s => {
+                if (custom && !(await ask('Applying this quick style will replace the font, colours, motion and other style options you set here.', 'Apply style'))) return;
                 const bg = s.hbox || s.box || '';
                 const patch = { font: hindi && !FONTS[s.font]?.dev ? draft.font : s.font, color: s.box ? s.c1 : s.c2, textCase: s.upper ? 'upper' : 'original', animation: s.anim && s.anim !== 'none' ? s.anim : '', background: bg, padding: bg ? (s.hbox ? 8 : 6) : 0, radius: bg ? (s.hbox ? 20 : 10) : 0, shadow: s.shadow ?? 0 };
                 update({ ...draft, ...patch }, Object.keys(patch));
@@ -49,6 +54,7 @@ export function WordStylePanel({ draft, update, st, hindi }) {
                 <Field label="Text case"><select className="capin" value={draft.textCase || ''} onChange={e => set('textCase', e.target.value)}><option value="">Caption default</option><option value="original">Original</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></Field>
                 <Field label={`Size (${draft.size || 100}%)`}><input type="range" min="50" max="200" step="5" value={draft.size || 100} onChange={e => set('size', +e.target.value)} /></Field>
                 <Field label={`Letter spacing (${spacing}%)`}><input type="range" min="0" max="40" value={spacing} onChange={e => set('spacing', +e.target.value)} /></Field>
+                <Field label={`Space before word (${gap}%${gap === 100 ? ', default' : ''})`}><input type="range" min="0" max="250" step="5" value={gap} onChange={e => set('gap', +e.target.value)} /></Field>
                 <div className="cf-fx-row">{[['italic', 'Italic'], ['underline', 'Underline'], ['strike', 'Strikethrough']].map(([k, l]) => <label key={k} className="cf-inline"><input type="checkbox" checked={!!(draft[k] ?? st[k])} onChange={e => set(k, e.target.checked)} />{l}</label>)}</div>
             </div></details>
             <details open className="cf-word-style"><summary>Motion &amp; shadow</summary><div className="cf-word-style-grid">
@@ -60,7 +66,8 @@ export function WordStylePanel({ draft, update, st, hindi }) {
                 <Field label="Border color" full><ColorField label="Border colour" value={draft.borderColor || '#ffffff'} onChange={v => set('borderColor', v)} /></Field>
                 {[['borderWidth', 'Border width', 15], ['padding', 'Padding', 40], ['radius', 'Radius', 50]].map(([k, label, max]) => <Field key={k} label={label}><input type="range" min="0" max={max} value={draft[k] || 0} onChange={e => set(k, +e.target.value)} /></Field>)}
             </div></details>
-            <button type="button" className="btn ghost sm" onClick={() => update({ ...draft, ...RESET }, Object.keys(RESET))}>Reset style</button>
+            <button type="button" className="btn ghost sm" onClick={async () => { if (await ask('Reset all style options shown here (font, colours, motion, spacing, background and border)? Nothing is saved until you apply.', 'Reset style')) update({ ...draft, ...RESET }, Object.keys(RESET)); }}>Reset style</button>
+            {confirmation}
         </div>
     );
 }
@@ -82,7 +89,7 @@ export function WordsPreview({ rows, more = 0, label, empty, st, fname }) {
                         const ws = { t: w.t, style: w.style || {} }, font = wordFont(ws, fname), size = px * (ws.style.size || 100) / 100;
                         const m = w.on ? individualMotion({ s: 0, e: 1.5, style: ws.style }, st, elapsed) : { scale: 1, opacity: 1, dx: 0, dy: 0 };
                         const d = wordDecoration(ws, size, st, w.on), sh = ws.style.shadow ?? st.shadow ?? 0;
-                        return <span key={k} style={{ display: 'inline-block', margin: '0 .12em', fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, ...wordFxCss(wordFx(ws, st), size), fontSize: size, color: ws.style.color || (w.on ? st.c2 : st.c1), opacity: (w.on ? 1 : .5) * (m.opacity ?? 1), transform: `translate(${(m.dx || 0) * size}px,${(m.dy || 0) * size}px) scale(${m.scale})`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: st.sw ? `${size * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: sh ? `0 ${size * sh}px ${size * sh * .6}px #0009` : 'none', outline: w.on ? '1px dashed #ffffff88' : undefined, outlineOffset: 3 }}>{wordText(ws, st)}</span>;
+                        return <span key={k} style={{ display: 'inline-block', marginLeft: k ? `${.25 * Math.max(0, Math.min(400, Number(w.style?.gap ?? st.wordGap ?? 100))) / 100}em` : 0, fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, ...wordFxCss(wordFx(ws, st), size), fontSize: size, color: ws.style.color || (w.on ? st.c2 : st.c1), opacity: (w.on ? 1 : .5) * (m.opacity ?? 1), transform: `translate(${(m.dx || 0) * size}px,${(m.dy || 0) * size}px) scale(${m.scale})`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: st.sw ? `${size * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: sh ? `0 ${size * sh}px ${size * sh * .6}px #0009` : 'none', outline: w.on ? '1px dashed #ffffff88' : undefined, outlineOffset: 3 }}>{wordText(ws, st)}</span>;
                     })}
                 </div>
             ))}

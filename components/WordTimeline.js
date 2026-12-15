@@ -108,7 +108,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
                 <div style={{ display: 'grid', gap: 8, maxHeight: 180, overflowY: 'auto' }}>{sortedPicks.map(([a, b]) => { const k = key(a, b), wd = caps[a]?.words[b]; if (!wd) return null; return <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><span style={{ minWidth: 64 }}>{wd.t}</span><ColorField label={`Colour for ${wd.t}`} value={perWord[k] || wd.style?.color || st.c2 || '#ffffff'} onChange={v => setPerWord(p => ({ ...p, [k]: v }))} /></label>; })}</div>
             </details>
             <WordStylePanel draft={draft} update={update} st={st} hindi={hindi} />
-            <div className="cf-word-save-actions cf-sticky-actions">{done && <p className="cf-done" role="status">✓ {done}</p>}<button type="button" className="btn ghost sm" onClick={resetMulti}>Undo changes</button><button type="button" className="btn sm" disabled={disabled} onClick={applyMany}>Apply to {picked.length} word{picked.length > 1 ? 's' : ''}</button></div>
+            <div className="cf-word-save-actions cf-sticky-actions">{done && <p className="cf-done" role="status">✓ {done}</p>}<button type="button" className="btn ghost sm" onClick={async () => { if (!(touched.length || Object.keys(perWord).length) || await ask('Discard the style changes you have not applied yet?', 'Discard changes')) resetMulti(); }}>Undo changes</button><button type="button" className="btn sm" disabled={disabled} onClick={applyMany}>Apply to {picked.length} word{picked.length > 1 ? 's' : ''}</button></div>
         </div>}
 
         {!multi && w && <div className="cf-word-fields" key={`${i}:${j}`}>
@@ -120,7 +120,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
                 <label>Insert after<input className="capin" value={newWord} onChange={e => setNewWord(e.target.value)} /></label>
                 <button className="btn ghost sm" disabled={disabled} onClick={add}>+ Add word</button>
             </details>
-            <div className="cf-word-save-actions cf-sticky-actions"><button type="button" className="btn ghost sm" onClick={discard}>Don’t save</button><button type="button" className="btn sm" disabled={disabled} onClick={apply}>Save word</button></div>
+            <div className="cf-word-save-actions cf-sticky-actions"><button type="button" className="btn ghost sm" onClick={async () => { if (!dirty() || await ask('Discard your unsaved changes to this word?', 'Discard changes')) discard(); }}>Don’t save</button><button type="button" className="btn sm" disabled={disabled} onClick={apply}>Save word</button></div>
         </div>}
 
         {message && <dialog className="cf-check" aria-label="Please check this word" ref={el => { if (el && !el.open) el.showModal(); }} onClick={e => { if (e.target === e.currentTarget) setMessage(''); }} onCancel={e => { e.preventDefault(); e.stopPropagation(); setMessage(''); }}><div className="sheet"><h3>Please check</h3><p role="alert">{message}</p><button type="button" className="btn wide" autoFocus onClick={() => setMessage('')}>OK</button></div></dialog>}

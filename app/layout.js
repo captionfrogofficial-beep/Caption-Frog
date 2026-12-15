@@ -5,10 +5,11 @@ import Script from 'next/script';
 
 const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 export const metadata = {
-  metadataBase: new URL('https://captionfrog.com'),
+  metadataBase: new URL('https://www.captionfrog.com'),
   title: { default: 'CaptionFrog – Free AI Video Caption & Subtitle Generator', template: '%s | CaptionFrog' },
   description: 'Generate free AI captions for videos online. Edit animated subtitles in Hindi, English and Hinglish for Reels and Shorts. Export MP4 or SRT.',
   applicationName: 'CaptionFrog',
+  icons: { icon: [{ url: '/favicon.ico' }, { url: '/favicon-96.png', sizes: '96x96', type: 'image/png' }] },
   openGraph: { siteName: 'CaptionFrog', type: 'website', locale: 'en_US' },
   twitter: { card: 'summary' },
   robots: { index: true, follow: true },

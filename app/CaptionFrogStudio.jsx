@@ -249,7 +249,7 @@ export default function CaptionFrogStudio() {
   const exportLock = useRef(false);
   const exportJob = useRef(null);
   const [exportCancelling, setExportCancelling] = useState(false);
-  const cancelExport = () => { const job = exportJob.current; if (!job || job.signal.aborted) return; setExportCancelling(true); setBusy('Cancelling export…'); job.abort(); };
+  const cancelExport = async () => { const job = exportJob.current; if (!job || job.signal.aborted) return; if (!(await ask('Cancel the export? The video rendering progress will be lost.', 'Cancel export'))) return; if (exportJob.current !== job || job.signal.aborted) return; setExportCancelling(true); setBusy('Cancelling export…'); job.abort(); };
   const exportSignature = useMemo(() => JSON.stringify([caps, st, pos, scale, frameId, fit, quality, captionLang]), [caps, st, pos, scale, frameId, fit, quality, captionLang]);
 
   const [busy, setBusy] = useState('');
@@ -1025,7 +1025,7 @@ export default function CaptionFrogStudio() {
                   {liveIssues.some(items => items.length) && <div className="live-review review-summary" role="status"><strong className="review-heading"><span aria-hidden="true">⚠</span> {liveIssues.filter(items => items.length).length} captions need timing review</strong><div>Check the highlighted captions below. Edit their times to resolve the warnings.</div></div>}
                   {caps.map((c, i) => (
                     <CapRow key={i} cap={c} i={i} issues={liveIssues[i]} active={i === ci || i === sel} isLast={i === caps.length - 1}
-                      clipPlaying={playing && clipIndex === i} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={i => commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c))} onUndo={() => rowStep(i, false)} onRedo={() => rowStep(i, true)} canUndo={rowAvailable(i, false)} canRedo={rowAvailable(i, true)} />
+                      clipPlaying={playing && clipIndex === i} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[i]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); }} onUndo={() => rowStep(i, false)} onRedo={() => rowStep(i, true)} canUndo={rowAvailable(i, false)} canRedo={rowAvailable(i, true)} />
                   ))}
                 </>
               ) : <p className="mute">Generate captions first, then edit them here.</p>}
@@ -1071,10 +1071,11 @@ export default function CaptionFrogStudio() {
               <label className="lbl" htmlFor="caption-shadow">Text shadow {Math.round((st.shadow ?? 0) * 100)}%</label><input id="caption-shadow" type="range" min="0" max="30" value={Math.round((st.shadow ?? 0) * 100)} onChange={e => upd('shadow', +e.target.value / 100)} />
               <label className="lbl" htmlFor="caption-glow">Glow strength {st.glowStrength ?? 100}%</label><input id="caption-glow" type="range" min="0" max="100" value={st.glowStrength ?? 100} onChange={e => setSt(prev => ({ ...prev, glow: +e.target.value > 0, glowStrength: +e.target.value }))} />
               <label className="lbl" htmlFor="caption-spacing">Letter spacing {st.spacing ?? 0}%</label><input id="caption-spacing" type="range" min="0" max="40" value={st.spacing ?? 0} onChange={e => upd('spacing', +e.target.value)} />
+              <label className="lbl" htmlFor="caption-word-gap">Word spacing {st.wordGap ?? 100}%{(st.wordGap ?? 100) === 100 ? ' (default)' : ''}</label><input id="caption-word-gap" type="range" min="0" max="250" step="5" value={st.wordGap ?? 100} onChange={e => upd('wordGap', +e.target.value)} />
               <div className="lbl">Position X / Y (%) — or drag the caption on the video</div>
               <div className="f"><input type="number" min="0" max="100" value={Math.round(pos.x)} onChange={(e) => setPos({ ...pos, x: +e.target.value })} />
                 <input type="number" min="0" max="100" value={Math.round(pos.y)} onChange={(e) => setPos({ ...pos, y: +e.target.value })} />
-                <button className="btn ghost sm" onClick={() => setPos(p => ({ ...p, x: 50, y: 72 }))}>Reset</button></div>
+                <button className="btn ghost sm" onClick={async () => { if (await ask('Move the caption back to the default position (X 50%, Y 72%)? Position ranges in the style timeline are not changed.', 'Reset position')) setPos(p => ({ ...p, x: 50, y: 72 })); }}>Reset</button></div>
               <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => setStylePopup(true)}>Open style timeline</button><div className="lbl">Colours: text · highlight · outline{st.box ? ' · box' : ''}</div>
               <div className="f">
                 <ColorField value={st.c1} onChange={(v) => upd('c1', v)} label="Text colour" />
@@ -1093,7 +1094,7 @@ export default function CaptionFrogStudio() {
                 <label className="chk"><input type="checkbox" checked={!!st.underline} onChange={(e) => upd('underline', e.target.checked)} />Underline</label>
                 <label className="chk"><input type="checkbox" checked={!!st.strike} onChange={(e) => upd('strike', e.target.checked)} />Strikethrough</label>
               </div>
-              <button className="btn ghost sm" onClick={() => setSt(STYLES.find((s) => s.id === st.id) || STYLES[0])}>Reset style</button>
+              <button className="btn ghost sm" onClick={async () => { if (await ask(`Reset this caption style to the original “${(STYLES.find((s) => s.id === st.id) || STYLES[0]).name}” look? Your custom font, colours, motion and spacing changes will be cleared. You can bring them back with Undo.`, 'Reset style')) setSt(STYLES.find((s) => s.id === st.id) || STYLES[0]); }}>Reset style</button>
             </div>
           )}
 
