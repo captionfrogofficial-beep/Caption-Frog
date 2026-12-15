@@ -6899,21 +6899,35 @@ html[data-theme='light'] .cf-font-sample b {
 }
 
 /* Editor navigation: keep the primary tabs above the style section shortcuts. */
-.editor-category-scroll { display: none; }
+.editor-category-scroll {
+  display: none;
+}
 @media (max-width: 900px) {
-  .app .panel { overflow: visible; }
-  .app .panel > .tabs { position: sticky; top: 0; z-index: 15; }
+  .app .panel {
+    overflow: visible;
+  }
+  .app .panel > .tabs {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+  }
   .app .style-body .mobile-style-nav {
     top: var(--editor-tabs-height, 52px) !important;
     z-index: 12;
   }
-  .app .style-body :is(#style-presets, #style-fonts, #style-motion, #style-controls) {
+  .app
+    .style-body
+    :is(#style-presets, #style-fonts, #style-motion, #style-controls) {
     scroll-margin-top: calc(var(--editor-tabs-height, 52px) + 64px);
   }
-  .app .crow { scroll-margin-top: calc(var(--editor-tabs-height, 52px) + 12px); }
+  .app .crow {
+    scroll-margin-top: calc(var(--editor-tabs-height, 52px) + 12px);
+  }
 }
 @media (min-width: 901px) {
-  .app .style-body .editor-category-wrap { min-width: 0; }
+  .app .style-body .editor-category-wrap {
+    min-width: 0;
+  }
   .app .style-body .editor-category-wrap .style-filters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6939,8 +6953,66 @@ html[data-theme='light'] .cf-font-sample b {
     gap: 5px;
     margin-bottom: 8px;
   }
-  .app .style-body .editor-category-scroll .tab { padding: 4px 12px; }
+  .app .style-body .editor-category-scroll .tab {
+    padding: 4px 12px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app .style-body .editor-category-wrap .style-filters { scroll-behavior: auto; }
+  .app .style-body .editor-category-wrap .style-filters {
+    scroll-behavior: auto;
+  }
+}
+/* ---- Desktop: caption categories in two rows, scrolling sideways with a visible hint ---- */
+@media (min-width: 901px) {
+  .app .style-body .editor-category-wrap .style-filters,
+  .cf-home .cf-library > .style-filters {
+    display: grid;
+    grid-template-columns: none;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 6px;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--acc) transparent;
+    padding: 2px 48px 8px 2px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 56px),
+      transparent
+    );
+    mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  }
+  .app .style-body .editor-category-wrap .style-filters .tab,
+  .cf-home .cf-library > .style-filters .tab {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    min-width: 0;
+    min-height: 34px;
+  }
+  .app .style-body .editor-category-wrap .style-filters::-webkit-scrollbar,
+  .cf-home .cf-library > .style-filters::-webkit-scrollbar {
+    height: 6px;
+  }
+  .app
+    .style-body
+    .editor-category-wrap
+    .style-filters::-webkit-scrollbar-thumb,
+  .cf-home .cf-library > .style-filters::-webkit-scrollbar-thumb {
+    background: var(--acc);
+    border-radius: 6px;
+  }
+}
+
+.cf-home-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--mute);
+  font-size: 13px;
 }

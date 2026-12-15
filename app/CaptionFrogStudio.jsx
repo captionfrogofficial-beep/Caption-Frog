@@ -20,6 +20,37 @@ import { directTranscribe } from '../lib/direct-transcribe';
 import { fingerprint, getLocal, putLocal, listProjects, deleteProject, saveRecentMedia, pruneRecent } from '../lib/project-db';
 import { toHinglishFull } from '../lib/translit';
 import { alignTranslation, phraseGroups } from '../lib/translation';
+
+// Category chips: two rows, scroll sideways. A slow drift shows that more categories exist; it pauses on hover, focus or touch.
+function CategoryRow({ rowRef, children, ...props }) {
+  const local = useRef(null);
+  useEffect(() => {
+    const el = local.current;
+    if (!el || !window.matchMedia('(min-width: 901px)').matches) return undefined;
+    let raf = 0, pos = el.scrollLeft, dir = 1, hold = 90, paused = false, prev = 0;
+    const pause = () => { paused = true; };
+    const resume = () => { pos = el.scrollLeft; hold = 60; paused = false; };
+    const tick = t => {
+      const dt = Math.min(t - (prev || t), 50); prev = t;
+      const max = el.scrollWidth - el.clientWidth;
+      if (!paused && max > 4) {
+        if (hold > 0) hold -= 1;
+        else {
+          pos += dir * 0.028 * dt;
+          if (pos >= max) { pos = max; dir = -1; hold = 100; } else if (pos <= 0) { pos = 0; dir = 1; hold = 100; }
+          el.scrollLeft = pos;
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const evs = [['pointerenter', pause], ['pointerleave', resume], ['focusin', pause], ['focusout', resume], ['touchstart', pause], ['touchend', resume]];
+    evs.forEach(([n, f]) => el.addEventListener(n, f));
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); evs.forEach(([n, f]) => el.removeEventListener(n, f)); };
+  }, []);
+  return <div {...props} ref={el => { local.current = el; if (rowRef) rowRef.current = el; }}>{children}</div>;
+}
+
 const save = (blob, name) => {
   const a = document.createElement('a'); const u = URL.createObjectURL(blob);
   a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
@@ -203,6 +234,7 @@ export default function CaptionFrogStudio() {
   const [styleSearch, setStyleSearch] = useState('');
   const [homeCat, setHomeCat] = useState('highlight');
   const [fontKind, setFontKind] = useState('all');
+  const [homeLimit, setHomeLimit] = useState(48);
   const [styleSearchOpen, setStyleSearchOpen] = useState(false);
   const [sample, setSample] = useState('Make every word count');
   const [pos, setPos] = useState({ x: 50, y: 72 });
@@ -376,7 +408,7 @@ export default function CaptionFrogStudio() {
   }
   function scrollStyleCategories(direction) {
     const list = categoryListRef.current;
-    if (list) list.scrollBy({ top: direction * list.clientHeight * 0.8, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    if (list) list.scrollBy({ left: direction * list.clientWidth * 0.7, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
   const [savedExport, setSavedExport] = useState(null);
   const [headerMenu, setHeaderMenu] = useState(false);
@@ -867,12 +899,13 @@ export default function CaptionFrogStudio() {
         </section>
         <div className="cf-stats" aria-label="Caption studio features">{[[STYLES.length, 'Caption presets', 'Ready-to-edit looks', '✦'], [Object.keys(FONTS).length, 'Font families', 'Expressive typography', 'Aa'], [ANIMS.length - 1, 'Motion effects', 'Bring words to life', '↗'], [STYLE_GROUPS.length, 'Style categories', 'Find your signature', '▦']].map(([count, label, detail, icon], i) => <article key={label} className="cf-stat-card" style={{ animationDelay: `${i * 90}ms` }}><span className="cf-stat-icon" aria-hidden="true">{icon}</span><strong>{count}</strong><span className="cf-stat-label">{label}</span><small>{detail}</small></article>)}</div>
         <section className="cf-library"><span className="cf-kicker">PREMIUM LOOKS · FREE</span><h2>Animated video caption styles.</h2><p>Pick a category to preview. Apply any look from the Style tab after uploading your video.</p>
-          <div className="style-filters" role="group" aria-label="Premium style categories">{STYLE_GROUPS.map(([id, label]) => <button type="button" key={id} aria-pressed={homeCat === id} className={'tab' + (homeCat === id ? ' on' : '')} onClick={() => setHomeCat(id)}>{label}</button>)}</div>
-          <div className="cf-library-grid">{STYLES.filter(s => matchesStyleGroup(s, homeCat)).slice(0, 8).map(s => <article key={s.id}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1, textTransform: s.upper ? 'uppercase' : 'none' }}><span className={'motion-' + s.anim} style={{ background: s.box || 'transparent', borderRadius: 6, WebkitTextStroke: s.sw ? `${s.sw * 10}px ${s.stroke}` : 0, paintOrder: 'stroke fill', textShadow: s.glow ? `0 0 8px ${s.c2}` : 'none' }}>{homeCat === 'hindi' ? 'अपनी ' : 'Make it '}<b style={{ color: s.c2, background: s.hbox, borderRadius: 6, padding: s.hbox ? '0 4px' : 0 }}>{homeCat === 'hindi' ? 'कहानी' : 'yours'}</b></span></div><div className="cf-library-label"><strong>{s.name}</strong></div></article>)}</div></section>
+          <CategoryRow className="style-filters" role="group" aria-label="Premium style categories">{STYLE_GROUPS.map(([id, label]) => <button type="button" key={id} aria-pressed={homeCat === id} className={'tab' + (homeCat === id ? ' on' : '')} onClick={() => { setHomeCat(id); setHomeLimit(48); }}>{label}</button>)}</CategoryRow>
+          <div className="cf-library-grid">{STYLES.filter(s => matchesStyleGroup(s, homeCat)).slice(0, homeLimit).map(s => <article key={s.id}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1, textTransform: s.upper ? 'uppercase' : 'none' }}><span className={'motion-' + s.anim} style={{ background: s.box || 'transparent', borderRadius: 6, WebkitTextStroke: s.sw ? `${s.sw * 10}px ${s.stroke}` : 0, paintOrder: 'stroke fill', textShadow: s.glow ? `0 0 8px ${s.c2}` : 'none' }}>{homeCat === 'hindi' ? 'अपनी ' : 'Make it '}<b style={{ color: s.c2, background: s.hbox, borderRadius: 6, padding: s.hbox ? '0 4px' : 0 }}>{homeCat === 'hindi' ? 'कहानी' : 'yours'}</b></span></div><div className="cf-library-label"><strong>{s.name}</strong></div></article>)}</div>
+          {(() => { const total = STYLES.filter(s => matchesStyleGroup(s, homeCat)).length; return <div className="cf-home-more"><span>Showing {Math.min(homeLimit, total)} of {total} styles. Every one is also in the editor.</span>{total > homeLimit && <button type="button" className="btn ghost sm" onClick={() => setHomeLimit(n => n + 48)}>Show more styles ({total - homeLimit} left)</button>}</div>; })()}</section>
         <section className="local-projects"><div className="cf-section-head"><div><span className="cf-kicker">YOUR WORKSPACE</span><h2>My Projects</h2></div><span className="cf-count">{projects.length} saved</span></div><p className="mute">Up to 5 recent projects are saved on this device. Older videos and exports are removed automatically; caption cache is retained. Large videos may remain session-only.</p>{!projects.length && <div className="cf-empty"><span aria-hidden="true">▱</span><strong>Your next great video starts here.</strong><p>Choose a video above to create your first project.</p></div>}<div className="cf-project-grid">{[...projects].sort((a, b) => b.updated - a.updated).map(p => <div className="local-project" key={p.id}><span className="project-symbol" aria-hidden="true">▣</span><div className="project-info"><strong title={p.name}>{p.name}</strong><small>{(p.size / 1048576).toFixed(1)} MB · {p.hist?.cur?.length || 0} captions</small><small>{p.updated ? new Date(p.updated).toLocaleString() : ""}</small><details><summary>Project ID</summary><code className="project-id">{p.id}</code></details></div><button className="btn sm" disabled={!!busy} onClick={() => resume(p.id)}>Continue</button><button className="btn ghost sm" disabled={!!busy} onClick={() => removeProject(p.id)}>Delete</button></div>)}</div></section>
         <section className="cf-fonts" aria-labelledby="cf-fonts-title"><span className="cf-kicker">TYPOGRAPHY LIBRARY</span><h2 id="cf-fonts-title">{Object.keys(FONTS).length} caption fonts, free to use.</h2><p>Serif, script, condensed, rounded, retro and Hindi fonts for every mood. Every font works in the editor and in the exported video.</p>
-          <div className="style-filters" role="group" aria-label="Font type">{[['all', 'All fonts'], ['hindi', 'Hindi + Hinglish'], ['latin', 'English only']].map(([id, label]) => <button type="button" key={id} aria-pressed={fontKind === id} className={'tab' + (fontKind === id ? ' on' : '')} onClick={() => setFontKind(id)}>{label}</button>)}</div>
-          <div className="cf-font-wall">{Object.entries(FONTS).filter(([, f]) => fontKind === 'all' || (fontKind === 'hindi' ? f.dev : !f.dev)).map(([name, f], i) => { const hues = ['#FFD166', '#FF7A59', '#7CFF6B', '#77E8FF', '#F6A8C8', '#C4B5FD', '#FFFFFF', '#FF4D6D', '#FFB020', '#5CF2B0']; const c = hues[i % hues.length]; const hi = f.dev && fontKind !== 'latin'; return <article key={name} style={{ '--fc': c }}><div className="cf-font-sample" style={{ fontFamily: `"${name}", sans-serif`, fontWeight: f.w }}>{hi ? '\u0905\u092a\u0928\u0940 ' : 'Every '}<b>{hi ? '\u0915\u0939\u093e\u0928\u0940' : 'word'}</b></div><small>{name}</small>{f.dev && <span className="cf-font-tag">Hindi</span>}</article>; })}</div>
+          <div className="style-filters" role="group" aria-label="Font type">{[['all', 'All fonts'], ['latin', 'English'], ['hindi', 'Hindi'], ['mix', 'Hindi + Hinglish mix']].map(([id, label]) => <button type="button" key={id} aria-pressed={fontKind === id} className={'tab' + (fontKind === id ? ' on' : '')} onClick={() => setFontKind(id)}>{label} ({Object.values(FONTS).filter(f => id === 'all' || (id === 'latin' ? !f.dev : f.dev)).length})</button>)}</div>
+          <div className="cf-font-wall">{Object.entries(FONTS).filter(([, f]) => fontKind === 'all' || (fontKind === 'latin' ? !f.dev : f.dev)).map(([name, f], i) => { const hues = ['#FFD166', '#FF7A59', '#7CFF6B', '#77E8FF', '#F6A8C8', '#C4B5FD', '#FFFFFF', '#FF4D6D', '#FFB020', '#5CF2B0']; const c = hues[i % hues.length]; const hi = f.dev && fontKind === 'hindi'; const mx = f.dev && fontKind !== 'hindi' && fontKind !== 'latin'; return <article key={name} style={{ '--fc': c }}><div className="cf-font-sample" style={{ fontFamily: `"${name}", sans-serif`, fontWeight: f.w }}>{hi || mx ? '\u0905\u092a\u0928\u0940 ' : 'Every '}<b>{hi ? '\u0915\u0939\u093e\u0928\u0940' : mx ? 'Story' : 'word'}</b></div><small>{name}</small>{f.dev && <span className="cf-font-tag">{mx ? 'Hindi + Hinglish' : 'Hindi'}</span>}</article>; })}</div>
         </section>
         <section className="cf-library"><span className="cf-kicker">THE CAPTION COLLECTION</span><h2>Find your signature style.</h2><p>Explore {STYLES.length} editable presets across {STYLE_GROUPS.length} collections. Categories can overlap.</p><div className="cf-library-grid">{STYLE_GROUPS.map(([id, label]) => { const list = STYLES.filter(s => matchesStyleGroup(s, id)); const s = list.find(s => s.group === id) || list[0]; return <article key={id}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1 }}><span className={'motion-' + s.anim} style={{ background: s.box || 'transparent', WebkitTextStroke: s.sw ? `${s.sw * 10}px ${s.stroke}` : 0, paintOrder: 'stroke fill' }}>{id === 'hindi' ? 'अपनी ' : 'Make it '}<b style={{ color: s.c2, background: s.hbox, borderRadius: 6 }}> {id === 'hindi' ? 'कहानी' : 'yours.'}</b></span></div><div className="cf-library-label"><strong>{label}</strong><span>{list.length} styles</span></div></article>; })}</div></section>
         <section className="cf-workflow"><span className="cf-kicker">FROM VIDEO TO READY-TO-SHARE</span><h2>How to add captions to a video.</h2><div>{[['01', 'Upload', 'Choose a video from your device.'], ['02', 'Create', 'Generate, translate and customize captions.'], ['03', 'Export', 'Download MP4 or SRT, with four social frame options.']].map(([n, t, d]) => <article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div><button type="button" className="upload-cta" disabled={!!busy} onClick={e => { e.stopPropagation(); browseVideo(); }}>Start creating →</button></section>
@@ -997,7 +1030,7 @@ export default function CaptionFrogStudio() {
               <div className="style-tool-anchor"><div className="style-tools"><input id="style-sample" aria-label="Try your own sample text" title="Try your own sample text" className="capin" value={sample} maxLength={60} onChange={e => setSample(e.target.value)} />
                 <button type="button" className="ib style-search-toggle" aria-label="Search styles" aria-expanded={styleSearchOpen} aria-controls="style-search-field" onClick={() => setStyleSearchOpen(v => !v)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>{styleSearch && <span className="search-active-dot" />}</button></div>
                 <div className={'style-search-wrap' + (styleSearchOpen ? ' is-open' : '')}><input id="style-search-field" className="capin style-search" aria-label="Search styles" placeholder="Search style or font…" value={styleSearch} onChange={e => setStyleSearch(e.target.value)} onKeyDown={e => { if (e.key === "Escape" || e.key === "Enter") setStyleSearchOpen(false); }} />{styleSearch && <button type="button" className="ib" aria-label="Clear style search" onClick={() => setStyleSearch('')}>×</button>}<button type="button" className="ib style-search-done" aria-label="Close search" onClick={() => setStyleSearchOpen(false)}><HeaderIcon name="close" /></button></div></div>
-              <div className="editor-category-wrap"><div ref={categoryListRef} className="style-filters" aria-label="Caption style categories">{[['all', 'All'], ...STYLE_GROUPS].map(([id, label]) => <button key={id} className={'tab' + (styleGroup === id ? ' on' : '')} onClick={() => setStyleGroup(id)}>{label}</button>)}</div><div className="editor-category-scroll"><button type="button" className="tab" aria-label="Scroll categories up" onClick={() => scrollStyleCategories(-1)}>↑</button><button type="button" className="tab" aria-label="Scroll categories down" onClick={() => scrollStyleCategories(1)}>↓</button></div></div>
+              <div className="editor-category-wrap"><CategoryRow rowRef={categoryListRef} className="style-filters" aria-label="Caption style categories">{[['all', 'All'], ...STYLE_GROUPS].map(([id, label]) => <button key={id} className={'tab' + (styleGroup === id ? ' on' : '')} onClick={() => setStyleGroup(id)}>{label}</button>)}</CategoryRow><div className="editor-category-scroll"><button type="button" className="tab" aria-label="Scroll categories left" onClick={() => scrollStyleCategories(-1)}>←</button><button type="button" className="tab" aria-label="Scroll categories right" onClick={() => scrollStyleCategories(1)}>→</button></div></div>
               <p className="preset-help">Tap a style to apply it; preview motion below. Select a look to apply it to your video.</p><div className="grid style-grid">
                 {STYLES.filter(s => matchesStyleGroup(s, styleGroup) && `${s.name} ${s.font}`.toLowerCase().includes(styleSearch.toLowerCase())).map((s) => (
                   <button key={s.id} className={'sty' + (st.id === s.id ? ' on' : '')} onClick={() => setSt(s)} aria-label={s.name} aria-pressed={st.id === s.id}
