@@ -7158,3 +7158,5743 @@ html[data-theme='light'] .cf-font-sample b {
 .cf-word-editor .cf-word-fields > button {
   min-height: 40px;
 }
+
+/* Home hero caption demo: Hindi / English scenes keep their own space and never clip or overlap. */
+.cf-home .cf-motion-reel {
+  overflow: visible;
+  padding: 10px 6px;
+}
+.cf-home .cf-demo-phone .cf-reel-scene {
+  gap: 10px;
+  line-height: 1.3;
+  text-align: center;
+}
+.cf-home .cf-demo-phone .cf-reel-scene > span,
+.cf-home .cf-demo-phone .cf-reel-scene > strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.cf-home .cf-demo-phone .cf-reel-scene .cf-demo-sub {
+  margin-top: 4px;
+  line-height: 1.3;
+  animation: none;
+}
+.cf-home .cf-demo-phone .cf-reel-hi,
+.cf-home .cf-demo-phone .cf-reel-hi > span,
+.cf-home .cf-demo-phone .cf-reel-hi strong {
+  letter-spacing: 0;
+  line-height: 1.75;
+  font-family: 'Noto Sans Devanagari', 'Hind', system-ui, sans-serif;
+}
+.cf-home .cf-demo-phone .cf-reel-hi > span {
+  padding-top: 0.15em;
+}
+.cf-home .cf-demo-phone .cf-reel-hi .cf-demo-sub {
+  line-height: 1.4;
+  font-family: Inter, system-ui, sans-serif;
+}
+@media (min-width: 901px) {
+  .cf-home .cf-demo-phone .cf-demo-copy {
+    font-size: clamp(18px, 1.9vw, 26px);
+  }
+}
+
+/* Home hero demo: language tabs, and caption text that never touches the phone's top / bottom labels. */
+.cf-demo-langs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px 0;
+}
+.cf-demo-langs .tab {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.cf-home .cf-demo-phone .cf-motion-reel {
+  padding: 34px 8px 30px;
+}
+.cf-home .cf-demo-phone .cf-frame-label {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.cf-home .cf-motion-reel .cf-scene-live {
+  opacity: 1;
+  animation: cfSceneIn 0.45s ease both;
+}
+.cf-home .cf-demo-phone .cf-scene-live .cf-demo-line {
+  animation: none;
+}
+.cf-home .cf-demo-phone .cf-scene-hi,
+.cf-home .cf-demo-phone .cf-scene-hi > span,
+.cf-home .cf-demo-phone .cf-scene-hi strong,
+.cf-home .cf-demo-phone .cf-mix-hi {
+  letter-spacing: 0;
+  line-height: 1.75;
+  font-family: 'Noto Sans Devanagari', 'Hind', system-ui, sans-serif;
+}
+.cf-home .cf-demo-phone .cf-scene-hi > span:first-child {
+  padding-top: 0.15em;
+}
+.cf-home .cf-demo-phone .cf-scene-hi .cf-demo-sub,
+.cf-home .cf-demo-phone .cf-scene-mix .cf-demo-sub {
+  line-height: 1.4;
+  font-family: Inter, system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+.cf-home .cf-demo-phone .cf-mix-hi {
+  font-size: 0.9em;
+  color: var(--acc2);
+}
+.cf-home .cf-demo-phone .cf-mix-en {
+  font-size: 0.85em;
+  line-height: 1.3;
+  color: #fff;
+}
+.cf-home .cf-demo-phone .cf-scene-mix {
+  gap: 4px;
+}
+@keyframes cfSceneIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Editor Style tab on desktop / tab: same compact tools as the phone view. */
+@media (min-width: 901px) {
+  .app .style-body .mobile-style-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    position: sticky;
+    top: var(--editor-tabs-height, 58px);
+    z-index: 12;
+    margin: 0 0 6px;
+    padding: 6px 0;
+    background: var(--bg2);
+    box-shadow:
+      0 1px 0 var(--line),
+      0 8px 12px -10px #0008;
+  }
+  .app .style-body .mobile-style-nav .tab {
+    min-height: 36px;
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+  .app
+    .style-body
+    :is(#style-presets, #style-fonts, #style-motion, #style-controls) {
+    scroll-margin-top: calc(var(--editor-tabs-height, 58px) + 56px);
+  }
+  .style-body .style-heading {
+    margin: 4px 0;
+    gap: 6px;
+  }
+  .style-body .style-tool-anchor {
+    position: relative;
+  }
+  .style-body .style-tools {
+    margin: 0 0 8px;
+    gap: 6px;
+  }
+  .style-body .style-tools .capin {
+    height: 36px;
+    min-height: 36px;
+    padding: 5px 9px;
+    line-height: 1.25;
+  }
+  .style-body .style-search-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  .style-body .style-search-wrap:not(.is-open) {
+    display: none;
+  }
+  .style-body .style-search-wrap.is-open {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 40;
+    margin: 0;
+    padding: 3px;
+    min-height: 40px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .style-body .style-search-wrap .capin {
+    min-height: 36px;
+    padding: 5px 8px;
+  }
+  .style-body .style-search-done {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    padding: 0;
+  }
+}
+
+/* Animation picker: each tile is a mini video frame; the highlighted word plays the real motion. */
+.motion-choice .motion-stage {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  border: 1px solid #ffffff14;
+  background: linear-gradient(160deg, #2c1f1a, #120e0d);
+}
+.motion-choice.on .motion-stage {
+  border-color: var(--acc);
+}
+.mm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  transform-origin: center;
+}
+.mm .mw {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 7px;
+  line-height: 1.25;
+  transform-origin: center;
+}
+.mm .mw-b {
+  background-color: #ffd23f;
+  color: #1b1210;
+}
+/* Motion previews in the Style tab are product demos, so they keep playing even when the device asks to reduce motion. */
+@keyframes mm-L-shake {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  9.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  10.45% {
+    opacity: 1;
+    transform: translate(0.073em, 0em) scale(1);
+  }
+  11.28% {
+    opacity: 1;
+    transform: translate(0.123em, 0em) scale(1);
+  }
+  12.12% {
+    opacity: 1;
+    transform: translate(0.137em, 0em) scale(1);
+  }
+  12.95% {
+    opacity: 1;
+    transform: translate(0.115em, 0em) scale(1);
+  }
+  13.78% {
+    opacity: 1;
+    transform: translate(0.065em, 0em) scale(1);
+  }
+  14.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  15.45% {
+    opacity: 1;
+    transform: translate(-0.06em, 0em) scale(1);
+  }
+  16.28% {
+    opacity: 1;
+    transform: translate(-0.101em, 0em) scale(1);
+  }
+  17.12% {
+    opacity: 1;
+    transform: translate(-0.112em, 0em) scale(1);
+  }
+  17.95% {
+    opacity: 1;
+    transform: translate(-0.094em, 0em) scale(1);
+  }
+  18.78% {
+    opacity: 1;
+    transform: translate(-0.052em, 0em) scale(1);
+  }
+  19.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  20.45% {
+    opacity: 1;
+    transform: translate(0.048em, 0em) scale(1);
+  }
+  21.28% {
+    opacity: 1;
+    transform: translate(0.079em, 0em) scale(1);
+  }
+  22.12% {
+    opacity: 1;
+    transform: translate(0.087em, 0em) scale(1);
+  }
+  22.95% {
+    opacity: 1;
+    transform: translate(0.072em, 0em) scale(1);
+  }
+  23.78% {
+    opacity: 1;
+    transform: translate(0.04em, 0em) scale(1);
+  }
+  24.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  25.45% {
+    opacity: 1;
+    transform: translate(-0.035em, 0em) scale(1);
+  }
+  26.28% {
+    opacity: 1;
+    transform: translate(-0.058em, 0em) scale(1);
+  }
+  27.12% {
+    opacity: 1;
+    transform: translate(-0.062em, 0em) scale(1);
+  }
+  27.95% {
+    opacity: 1;
+    transform: translate(-0.051em, 0em) scale(1);
+  }
+  28.78% {
+    opacity: 1;
+    transform: translate(-0.027em, 0em) scale(1);
+  }
+  29.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  30.45% {
+    opacity: 1;
+    transform: translate(0.023em, 0em) scale(1);
+  }
+  31.28% {
+    opacity: 1;
+    transform: translate(0.036em, 0em) scale(1);
+  }
+  32.12% {
+    opacity: 1;
+    transform: translate(0.037em, 0em) scale(1);
+  }
+  32.95% {
+    opacity: 1;
+    transform: translate(0.029em, 0em) scale(1);
+  }
+  33.78% {
+    opacity: 1;
+    transform: translate(0.015em, 0em) scale(1);
+  }
+  34.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  35.45% {
+    opacity: 1;
+    transform: translate(-0.01em, 0em) scale(1);
+  }
+  36.28% {
+    opacity: 1;
+    transform: translate(-0.014em, 0em) scale(1);
+  }
+  37.12% {
+    opacity: 1;
+    transform: translate(-0.012em, 0em) scale(1);
+  }
+  37.95% {
+    opacity: 1;
+    transform: translate(-0.007em, 0em) scale(1);
+  }
+  38.78% {
+    opacity: 1;
+    transform: translate(-0.002em, 0em) scale(1);
+  }
+  39.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+}
+@keyframes mm-W-pop-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.65);
+  }
+  10.88% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.716);
+  }
+  12.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.782);
+  }
+  13.42% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.849);
+  }
+  14.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.915);
+  }
+  15.96% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.981);
+  }
+  17.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.048);
+  }
+  18.50% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.114);
+  }
+  19.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.18);
+  }
+  21.04% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.157);
+  }
+  22.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.135);
+  }
+  23.58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.112);
+  }
+  24.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  26.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.067);
+  }
+  27.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.045);
+  }
+  28.65% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.022);
+  }
+  29.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-pop-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.65);
+  }
+  55.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.716);
+  }
+  56.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.782);
+  }
+  57.65% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.849);
+  }
+  58.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.915);
+  }
+  60.19% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.981);
+  }
+  61.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.048);
+  }
+  62.73% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.114);
+  }
+  64% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.18);
+  }
+  65.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.157);
+  }
+  66.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.135);
+  }
+  67.81% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.112);
+  }
+  69.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  70.35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.067);
+  }
+  71.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.045);
+  }
+  72.88% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.022);
+  }
+  74.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-R-a {
+  0% {
+    opacity: 0;
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(0.7);
+  }
+  7.69% {
+    opacity: 0;
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.7);
+  }
+  17.31% {
+    opacity: 1;
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.1);
+  }
+  23.08% {
+    opacity: 1;
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  43.85% {
+    opacity: 1;
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  44.23% {
+    opacity: 1;
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  88.46% {
+    opacity: 1;
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  94.23% {
+    opacity: 0;
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(0.7);
+  }
+}
+@keyframes mm-R-b {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  44.23% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  53.85% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  59.62% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  88.46% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  94.23% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes mm-L-zoom {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.8);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.8);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.8);
+  }
+  10.99% {
+    opacity: 0.071;
+    transform: translate(0em, 0em) scale(0.814);
+  }
+  12.36% {
+    opacity: 0.143;
+    transform: translate(0em, 0em) scale(0.829);
+  }
+  13.74% {
+    opacity: 0.214;
+    transform: translate(0em, 0em) scale(0.843);
+  }
+  15.11% {
+    opacity: 0.286;
+    transform: translate(0em, 0em) scale(0.857);
+  }
+  16.48% {
+    opacity: 0.357;
+    transform: translate(0em, 0em) scale(0.871);
+  }
+  17.86% {
+    opacity: 0.429;
+    transform: translate(0em, 0em) scale(0.886);
+  }
+  19.23% {
+    opacity: 0.5;
+    transform: translate(0em, 0em) scale(0.9);
+  }
+  20.60% {
+    opacity: 0.571;
+    transform: translate(0em, 0em) scale(0.914);
+  }
+  21.98% {
+    opacity: 0.643;
+    transform: translate(0em, 0em) scale(0.929);
+  }
+  23.35% {
+    opacity: 0.714;
+    transform: translate(0em, 0em) scale(0.943);
+  }
+  24.73% {
+    opacity: 0.786;
+    transform: translate(0em, 0em) scale(0.957);
+  }
+  26.10% {
+    opacity: 0.857;
+    transform: translate(0em, 0em) scale(0.971);
+  }
+  27.47% {
+    opacity: 0.929;
+    transform: translate(0em, 0em) scale(0.986);
+  }
+  28.85% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.8);
+  }
+}
+@keyframes mm-L-slide {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0.12em) scale(1);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0.12em) scale(1);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0.12em) scale(1);
+  }
+  10.99% {
+    opacity: 0.071;
+    transform: translate(0em, 0.111em) scale(1);
+  }
+  12.36% {
+    opacity: 0.143;
+    transform: translate(0em, 0.103em) scale(1);
+  }
+  13.74% {
+    opacity: 0.214;
+    transform: translate(0em, 0.094em) scale(1);
+  }
+  15.11% {
+    opacity: 0.286;
+    transform: translate(0em, 0.086em) scale(1);
+  }
+  16.48% {
+    opacity: 0.357;
+    transform: translate(0em, 0.077em) scale(1);
+  }
+  17.86% {
+    opacity: 0.429;
+    transform: translate(0em, 0.069em) scale(1);
+  }
+  19.23% {
+    opacity: 0.5;
+    transform: translate(0em, 0.06em) scale(1);
+  }
+  20.60% {
+    opacity: 0.571;
+    transform: translate(0em, 0.051em) scale(1);
+  }
+  21.98% {
+    opacity: 0.643;
+    transform: translate(0em, 0.043em) scale(1);
+  }
+  23.35% {
+    opacity: 0.714;
+    transform: translate(0em, 0.034em) scale(1);
+  }
+  24.73% {
+    opacity: 0.786;
+    transform: translate(0em, 0.026em) scale(1);
+  }
+  26.10% {
+    opacity: 0.857;
+    transform: translate(0em, 0.017em) scale(1);
+  }
+  27.47% {
+    opacity: 0.929;
+    transform: translate(0em, 0.009em) scale(1);
+  }
+  28.85% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0.12em) scale(1);
+  }
+}
+@keyframes mm-L-fade {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  10.99% {
+    opacity: 0.071;
+    transform: translate(0em, 0em) scale(1);
+  }
+  12.36% {
+    opacity: 0.143;
+    transform: translate(0em, 0em) scale(1);
+  }
+  13.74% {
+    opacity: 0.214;
+    transform: translate(0em, 0em) scale(1);
+  }
+  15.11% {
+    opacity: 0.286;
+    transform: translate(0em, 0em) scale(1);
+  }
+  16.48% {
+    opacity: 0.357;
+    transform: translate(0em, 0em) scale(1);
+  }
+  17.86% {
+    opacity: 0.429;
+    transform: translate(0em, 0em) scale(1);
+  }
+  19.23% {
+    opacity: 0.5;
+    transform: translate(0em, 0em) scale(1);
+  }
+  20.60% {
+    opacity: 0.571;
+    transform: translate(0em, 0em) scale(1);
+  }
+  21.98% {
+    opacity: 0.643;
+    transform: translate(0em, 0em) scale(1);
+  }
+  23.35% {
+    opacity: 0.714;
+    transform: translate(0em, 0em) scale(1);
+  }
+  24.73% {
+    opacity: 0.786;
+    transform: translate(0em, 0em) scale(1);
+  }
+  26.10% {
+    opacity: 0.857;
+    transform: translate(0em, 0em) scale(1);
+  }
+  27.47% {
+    opacity: 0.929;
+    transform: translate(0em, 0em) scale(1);
+  }
+  28.85% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+}
+@keyframes mm-W-bounce-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  11.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.198);
+  }
+  13.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.307);
+  }
+  15.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.303);
+  }
+  17% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.202);
+  }
+  18.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.051);
+  }
+  20.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.909);
+  }
+  22.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.822);
+  }
+  24.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.81);
+  }
+  26.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.862);
+  }
+  28.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.945);
+  }
+  29.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.023);
+  }
+  31.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.067);
+  }
+  33.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.07);
+  }
+  35.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.044);
+  }
+  37.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.013);
+  }
+  39.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-bounce-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  55.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.198);
+  }
+  57.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.307);
+  }
+  59.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.303);
+  }
+  61.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.202);
+  }
+  63.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.051);
+  }
+  64.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.909);
+  }
+  66.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.822);
+  }
+  68.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.81);
+  }
+  70.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.862);
+  }
+  72.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.945);
+  }
+  74.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.023);
+  }
+  76% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.067);
+  }
+  77.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.07);
+  }
+  79.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.044);
+  }
+  81.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.013);
+  }
+  83.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-slam-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.65);
+  }
+  11% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.536);
+  }
+  12.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.435);
+  }
+  13.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.349);
+  }
+  15.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.274);
+  }
+  16.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.211);
+  }
+  17.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.159);
+  }
+  19.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.116);
+  }
+  20.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.081);
+  }
+  22.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.054);
+  }
+  23.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.034);
+  }
+  24.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.02);
+  }
+  26.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.01);
+  }
+  27.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.004);
+  }
+  29% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.001);
+  }
+  30.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  31.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-slam-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.65);
+  }
+  55.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.536);
+  }
+  56.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.435);
+  }
+  58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.349);
+  }
+  59.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.274);
+  }
+  60.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.211);
+  }
+  62.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.159);
+  }
+  63.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.116);
+  }
+  64.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.081);
+  }
+  66.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.054);
+  }
+  67.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.034);
+  }
+  69.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.02);
+  }
+  70.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.01);
+  }
+  71.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.004);
+  }
+  73.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.001);
+  }
+  74.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  76% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-pulse-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  11.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  13.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.032);
+  }
+  15.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.068);
+  }
+  17% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.11);
+  }
+  18.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.152);
+  }
+  20.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.188);
+  }
+  22.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.212);
+  }
+  24.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.22);
+  }
+  26.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.212);
+  }
+  28.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.188);
+  }
+  29.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.152);
+  }
+  31.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.11);
+  }
+  33.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.068);
+  }
+  35.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.032);
+  }
+  37.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  39.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-pulse-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  55.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  57.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.032);
+  }
+  59.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.068);
+  }
+  61.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.11);
+  }
+  63.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.152);
+  }
+  64.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.188);
+  }
+  66.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.212);
+  }
+  68.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.22);
+  }
+  70.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.212);
+  }
+  72.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.188);
+  }
+  74.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.152);
+  }
+  76% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.11);
+  }
+  77.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.068);
+  }
+  79.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.032);
+  }
+  81.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  83.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-L-drift {
+  0% {
+    opacity: 0;
+    transform: translate(0em, -0.075em) scale(0.96);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, -0.075em) scale(0.96);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, -0.075em) scale(0.96);
+  }
+  11.90% {
+    opacity: 0.199;
+    transform: translate(0em, -0.06em) scale(0.968);
+  }
+  14.19% {
+    opacity: 0.37;
+    transform: translate(0em, -0.047em) scale(0.975);
+  }
+  16.47% {
+    opacity: 0.515;
+    transform: translate(0em, -0.036em) scale(0.981);
+  }
+  18.76% {
+    opacity: 0.636;
+    transform: translate(0em, -0.027em) scale(0.985);
+  }
+  21.04% {
+    opacity: 0.734;
+    transform: translate(0em, -0.02em) scale(0.989);
+  }
+  23.33% {
+    opacity: 0.813;
+    transform: translate(0em, -0.014em) scale(0.993);
+  }
+  25.62% {
+    opacity: 0.875;
+    transform: translate(0em, -0.009em) scale(0.995);
+  }
+  27.90% {
+    opacity: 0.921;
+    transform: translate(0em, -0.006em) scale(0.997);
+  }
+  30.19% {
+    opacity: 0.954;
+    transform: translate(0em, -0.003em) scale(0.998);
+  }
+  32.47% {
+    opacity: 0.977;
+    transform: translate(0em, -0.002em) scale(0.999);
+  }
+  34.76% {
+    opacity: 0.99;
+    transform: translate(0em, -0.001em) scale(1);
+  }
+  37.04% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1);
+  }
+  39.33% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  41.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, -0.075em) scale(0.96);
+  }
+}
+@keyframes mm-L-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0.165em) scale(1);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0.165em) scale(1);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0.165em) scale(1);
+  }
+  11.62% {
+    opacity: 0.199;
+    transform: translate(0em, 0.132em) scale(1);
+  }
+  13.62% {
+    opacity: 0.37;
+    transform: translate(0em, 0.104em) scale(1);
+  }
+  15.62% {
+    opacity: 0.515;
+    transform: translate(0em, 0.08em) scale(1);
+  }
+  17.62% {
+    opacity: 0.636;
+    transform: translate(0em, 0.06em) scale(1);
+  }
+  19.62% {
+    opacity: 0.734;
+    transform: translate(0em, 0.044em) scale(1);
+  }
+  21.62% {
+    opacity: 0.813;
+    transform: translate(0em, 0.031em) scale(1);
+  }
+  23.62% {
+    opacity: 0.875;
+    transform: translate(0em, 0.021em) scale(1);
+  }
+  25.62% {
+    opacity: 0.921;
+    transform: translate(0em, 0.013em) scale(1);
+  }
+  27.62% {
+    opacity: 0.954;
+    transform: translate(0em, 0.008em) scale(1);
+  }
+  29.62% {
+    opacity: 0.977;
+    transform: translate(0em, 0.004em) scale(1);
+  }
+  31.62% {
+    opacity: 0.99;
+    transform: translate(0em, 0.002em) scale(1);
+  }
+  33.62% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1);
+  }
+  35.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  37.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0.165em) scale(1);
+  }
+}
+@keyframes mm-W-spring-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.55);
+  }
+  11.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.671);
+  }
+  14.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.868);
+  }
+  16.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.058);
+  }
+  18.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.179);
+  }
+  21.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.209);
+  }
+  23.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.162);
+  }
+  25.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.079);
+  }
+  28.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  30.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.952);
+  }
+  32.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.942);
+  }
+  35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.957);
+  }
+  37.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.98);
+  }
+  39.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.997);
+  }
+  41.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.003);
+  }
+  44.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.001);
+  }
+  46.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-spring-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.55);
+  }
+  56.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.671);
+  }
+  58.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.868);
+  }
+  60.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.058);
+  }
+  63.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.179);
+  }
+  65.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.209);
+  }
+  67.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.162);
+  }
+  70% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.079);
+  }
+  72.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  74.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.952);
+  }
+  76.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.942);
+  }
+  79.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.957);
+  }
+  81.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.98);
+  }
+  83.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.997);
+  }
+  86.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.003);
+  }
+  88.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.001);
+  }
+  90.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-L-settle {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0.045em) scale(1.12);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0.045em) scale(1.12);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0.045em) scale(1.12);
+  }
+  12.12% {
+    opacity: 0.199;
+    transform: translate(0em, 0.036em) scale(1.096);
+  }
+  14.62% {
+    opacity: 0.37;
+    transform: translate(0em, 0.028em) scale(1.076);
+  }
+  17.12% {
+    opacity: 0.515;
+    transform: translate(0em, 0.022em) scale(1.058);
+  }
+  19.62% {
+    opacity: 0.636;
+    transform: translate(0em, 0.016em) scale(1.044);
+  }
+  22.12% {
+    opacity: 0.734;
+    transform: translate(0em, 0.012em) scale(1.032);
+  }
+  24.62% {
+    opacity: 0.813;
+    transform: translate(0em, 0.008em) scale(1.022);
+  }
+  27.12% {
+    opacity: 0.875;
+    transform: translate(0em, 0.006em) scale(1.015);
+  }
+  29.62% {
+    opacity: 0.921;
+    transform: translate(0em, 0.004em) scale(1.009);
+  }
+  32.12% {
+    opacity: 0.954;
+    transform: translate(0em, 0.002em) scale(1.005);
+  }
+  34.62% {
+    opacity: 0.977;
+    transform: translate(0em, 0.001em) scale(1.003);
+  }
+  37.12% {
+    opacity: 0.99;
+    transform: translate(0em, 0em) scale(1.001);
+  }
+  39.62% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1);
+  }
+  42.12% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  44.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0.045em) scale(1.12);
+  }
+}
+@keyframes mm-W-swell-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  11.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.031);
+  }
+  14.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.061);
+  }
+  16.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.089);
+  }
+  18.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.113);
+  }
+  21.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.133);
+  }
+  23.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.148);
+  }
+  25.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.157);
+  }
+  28.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.16);
+  }
+  30.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.157);
+  }
+  32.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.148);
+  }
+  35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.133);
+  }
+  37.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.113);
+  }
+  39.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.089);
+  }
+  41.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.061);
+  }
+  44.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.031);
+  }
+  46.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-swell-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  56.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.031);
+  }
+  58.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.061);
+  }
+  60.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.089);
+  }
+  63.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.113);
+  }
+  65.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.133);
+  }
+  67.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.148);
+  }
+  70% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.157);
+  }
+  72.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.16);
+  }
+  74.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.157);
+  }
+  76.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.148);
+  }
+  79.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.133);
+  }
+  81.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.113);
+  }
+  83.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.089);
+  }
+  86.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.061);
+  }
+  88.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.031);
+  }
+  90.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-L-focus {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.22);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.22);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.22);
+  }
+  11.62% {
+    opacity: 0.199;
+    transform: translate(0em, 0em) scale(1.176);
+  }
+  13.62% {
+    opacity: 0.37;
+    transform: translate(0em, 0em) scale(1.139);
+  }
+  15.62% {
+    opacity: 0.515;
+    transform: translate(0em, 0em) scale(1.107);
+  }
+  17.62% {
+    opacity: 0.636;
+    transform: translate(0em, 0em) scale(1.08);
+  }
+  19.62% {
+    opacity: 0.734;
+    transform: translate(0em, 0em) scale(1.058);
+  }
+  21.62% {
+    opacity: 0.813;
+    transform: translate(0em, 0em) scale(1.041);
+  }
+  23.62% {
+    opacity: 0.875;
+    transform: translate(0em, 0em) scale(1.027);
+  }
+  25.62% {
+    opacity: 0.921;
+    transform: translate(0em, 0em) scale(1.017);
+  }
+  27.62% {
+    opacity: 0.954;
+    transform: translate(0em, 0em) scale(1.01);
+  }
+  29.62% {
+    opacity: 0.977;
+    transform: translate(0em, 0em) scale(1.005);
+  }
+  31.62% {
+    opacity: 0.99;
+    transform: translate(0em, 0em) scale(1.002);
+  }
+  33.62% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1.001);
+  }
+  35.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  37.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.22);
+  }
+}
+@keyframes mm-W-kick-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  11.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.038);
+  }
+  13.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.123);
+  }
+  15.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.194);
+  }
+  17.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.21);
+  }
+  20% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.164);
+  }
+  22.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.087);
+  }
+  24.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.023);
+  }
+  26.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  28.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.018);
+  }
+  30.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.052);
+  }
+  32.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.075);
+  }
+  34.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.07);
+  }
+  36.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.045);
+  }
+  38.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.018);
+  }
+  40.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.003);
+  }
+  42.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-kick-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  55.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.038);
+  }
+  58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.123);
+  }
+  60.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.194);
+  }
+  62.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.21);
+  }
+  64.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.164);
+  }
+  66.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.087);
+  }
+  68.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.023);
+  }
+  70.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  72.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.018);
+  }
+  74.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.052);
+  }
+  76.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.075);
+  }
+  78.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.07);
+  }
+  80.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.045);
+  }
+  82.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.018);
+  }
+  85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.003);
+  }
+  87.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-L-glide {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0.105em) scale(0.88);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0.105em) scale(0.88);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0.105em) scale(0.88);
+  }
+  11.90% {
+    opacity: 0.199;
+    transform: translate(0em, 0.084em) scale(0.904);
+  }
+  14.19% {
+    opacity: 0.37;
+    transform: translate(0em, 0.066em) scale(0.924);
+  }
+  16.47% {
+    opacity: 0.515;
+    transform: translate(0em, 0.051em) scale(0.942);
+  }
+  18.76% {
+    opacity: 0.636;
+    transform: translate(0em, 0.038em) scale(0.956);
+  }
+  21.04% {
+    opacity: 0.734;
+    transform: translate(0em, 0.028em) scale(0.968);
+  }
+  23.33% {
+    opacity: 0.813;
+    transform: translate(0em, 0.02em) scale(0.978);
+  }
+  25.62% {
+    opacity: 0.875;
+    transform: translate(0em, 0.013em) scale(0.985);
+  }
+  27.90% {
+    opacity: 0.921;
+    transform: translate(0em, 0.008em) scale(0.991);
+  }
+  30.19% {
+    opacity: 0.954;
+    transform: translate(0em, 0.005em) scale(0.995);
+  }
+  32.47% {
+    opacity: 0.977;
+    transform: translate(0em, 0.002em) scale(0.997);
+  }
+  34.76% {
+    opacity: 0.99;
+    transform: translate(0em, 0.001em) scale(0.999);
+  }
+  37.04% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1);
+  }
+  39.33% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  41.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0.105em) scale(0.88);
+  }
+}
+@keyframes mm-W-softsnap-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  11.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  12.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.029);
+  }
+  14.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.062);
+  }
+  16.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.1);
+  }
+  17.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.138);
+  }
+  19.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.171);
+  }
+  20.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.192);
+  }
+  22.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.2);
+  }
+  24.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.192);
+  }
+  25.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.171);
+  }
+  27.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.138);
+  }
+  29% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.1);
+  }
+  30.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.062);
+  }
+  32.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.029);
+  }
+  33.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  35.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-softsnap-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  55.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  57.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.029);
+  }
+  58.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.062);
+  }
+  60.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.1);
+  }
+  61.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.138);
+  }
+  63.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.171);
+  }
+  65.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.192);
+  }
+  66.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.2);
+  }
+  68.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.192);
+  }
+  70% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.171);
+  }
+  71.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.138);
+  }
+  73.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.1);
+  }
+  74.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.062);
+  }
+  76.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.029);
+  }
+  78.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  79.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-L-floatzoom {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0.066em) scale(0.92);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0.066em) scale(0.92);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0.066em) scale(0.92);
+  }
+  11.76% {
+    opacity: 0.199;
+    transform: translate(0em, 0.053em) scale(0.936);
+  }
+  13.90% {
+    opacity: 0.37;
+    transform: translate(0em, 0.042em) scale(0.95);
+  }
+  16.04% {
+    opacity: 0.515;
+    transform: translate(0em, 0.032em) scale(0.961);
+  }
+  18.19% {
+    opacity: 0.636;
+    transform: translate(0em, 0.024em) scale(0.971);
+  }
+  20.33% {
+    opacity: 0.734;
+    transform: translate(0em, 0.018em) scale(0.979);
+  }
+  22.47% {
+    opacity: 0.813;
+    transform: translate(0em, 0.012em) scale(0.985);
+  }
+  24.62% {
+    opacity: 0.875;
+    transform: translate(0em, 0.008em) scale(0.99);
+  }
+  26.76% {
+    opacity: 0.921;
+    transform: translate(0em, 0.005em) scale(0.994);
+  }
+  28.90% {
+    opacity: 0.954;
+    transform: translate(0em, 0.003em) scale(0.996);
+  }
+  31.04% {
+    opacity: 0.977;
+    transform: translate(0em, 0.002em) scale(0.998);
+  }
+  33.19% {
+    opacity: 0.99;
+    transform: translate(0em, 0.001em) scale(0.999);
+  }
+  35.33% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1);
+  }
+  37.47% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  39.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0.066em) scale(0.92);
+  }
+}
+@keyframes mm-L-breathe {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.96);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.96);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.96);
+  }
+  13.54% {
+    opacity: 0.199;
+    transform: translate(0em, 0em) scale(0.968);
+  }
+  17.47% {
+    opacity: 0.37;
+    transform: translate(0em, 0em) scale(0.975);
+  }
+  21.40% {
+    opacity: 0.515;
+    transform: translate(0em, 0em) scale(0.981);
+  }
+  25.33% {
+    opacity: 0.636;
+    transform: translate(0em, 0em) scale(0.985);
+  }
+  29.26% {
+    opacity: 0.734;
+    transform: translate(0em, 0em) scale(0.989);
+  }
+  33.19% {
+    opacity: 0.813;
+    transform: translate(0em, 0em) scale(0.993);
+  }
+  37.12% {
+    opacity: 0.875;
+    transform: translate(0em, 0em) scale(0.995);
+  }
+  41.04% {
+    opacity: 0.921;
+    transform: translate(0em, 0em) scale(0.997);
+  }
+  44.97% {
+    opacity: 0.954;
+    transform: translate(0em, 0em) scale(0.998);
+  }
+  48.90% {
+    opacity: 0.977;
+    transform: translate(0em, 0em) scale(0.999);
+  }
+  52.83% {
+    opacity: 0.99;
+    transform: translate(0em, 0em) scale(1);
+  }
+  56.76% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1);
+  }
+  60.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  64.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.96);
+  }
+}
+@keyframes mm-W-punch-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  11% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.088);
+  }
+  12.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.161);
+  }
+  13.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.217);
+  }
+  15.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.255);
+  }
+  16.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.274);
+  }
+  17.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.277);
+  }
+  19.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.265);
+  }
+  20.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.24);
+  }
+  22.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.206);
+  }
+  23.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.166);
+  }
+  24.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.125);
+  }
+  26.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.085);
+  }
+  27.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.05);
+  }
+  29% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.023);
+  }
+  30.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.006);
+  }
+  31.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-punch-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  55.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.088);
+  }
+  56.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.161);
+  }
+  58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.217);
+  }
+  59.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.255);
+  }
+  60.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.274);
+  }
+  62.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.277);
+  }
+  63.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.265);
+  }
+  64.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.24);
+  }
+  66.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.206);
+  }
+  67.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.166);
+  }
+  69.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.125);
+  }
+  70.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.085);
+  }
+  71.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.05);
+  }
+  73.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.023);
+  }
+  74.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.006);
+  }
+  76% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-L-dropin {
+  0% {
+    opacity: 0;
+    transform: translate(0em, -0.135em) scale(1);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, -0.135em) scale(1);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, -0.135em) scale(1);
+  }
+  11.90% {
+    opacity: 0.199;
+    transform: translate(0em, -0.108em) scale(1);
+  }
+  14.19% {
+    opacity: 0.37;
+    transform: translate(0em, -0.085em) scale(1);
+  }
+  16.47% {
+    opacity: 0.515;
+    transform: translate(0em, -0.065em) scale(1);
+  }
+  18.76% {
+    opacity: 0.636;
+    transform: translate(0em, -0.049em) scale(1);
+  }
+  21.04% {
+    opacity: 0.734;
+    transform: translate(0em, -0.036em) scale(1);
+  }
+  23.33% {
+    opacity: 0.813;
+    transform: translate(0em, -0.025em) scale(1);
+  }
+  25.62% {
+    opacity: 0.875;
+    transform: translate(0em, -0.017em) scale(1);
+  }
+  27.90% {
+    opacity: 0.921;
+    transform: translate(0em, -0.011em) scale(1);
+  }
+  30.19% {
+    opacity: 0.954;
+    transform: translate(0em, -0.006em) scale(1);
+  }
+  32.47% {
+    opacity: 0.977;
+    transform: translate(0em, -0.003em) scale(1);
+  }
+  34.76% {
+    opacity: 0.99;
+    transform: translate(0em, -0.001em) scale(1);
+  }
+  37.04% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1);
+  }
+  39.33% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  41.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, -0.135em) scale(1);
+  }
+}
+@keyframes mm-L-cinelift {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0.054em) scale(1);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0.054em) scale(1);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0.054em) scale(1);
+  }
+  12.83% {
+    opacity: 0.199;
+    transform: translate(0em, 0.043em) scale(1);
+  }
+  16.04% {
+    opacity: 0.37;
+    transform: translate(0em, 0.034em) scale(1);
+  }
+  19.26% {
+    opacity: 0.515;
+    transform: translate(0em, 0.026em) scale(1);
+  }
+  22.47% {
+    opacity: 0.636;
+    transform: translate(0em, 0.02em) scale(1);
+  }
+  25.69% {
+    opacity: 0.734;
+    transform: translate(0em, 0.014em) scale(1);
+  }
+  28.90% {
+    opacity: 0.813;
+    transform: translate(0em, 0.01em) scale(1);
+  }
+  32.12% {
+    opacity: 0.875;
+    transform: translate(0em, 0.007em) scale(1);
+  }
+  35.33% {
+    opacity: 0.921;
+    transform: translate(0em, 0.004em) scale(1);
+  }
+  38.54% {
+    opacity: 0.954;
+    transform: translate(0em, 0.002em) scale(1);
+  }
+  41.76% {
+    opacity: 0.977;
+    transform: translate(0em, 0.001em) scale(1);
+  }
+  44.97% {
+    opacity: 0.99;
+    transform: translate(0em, 0.001em) scale(1);
+  }
+  48.19% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1);
+  }
+  51.40% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  54.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0.054em) scale(1);
+  }
+}
+@keyframes mm-W-rubber-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  12.04% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.167);
+  }
+  14.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.259);
+  }
+  16.88% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.255);
+  }
+  19.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.17);
+  }
+  21.73% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.043);
+  }
+  24.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.923);
+  }
+  26.58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.85);
+  }
+  29% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.84);
+  }
+  31.42% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.884);
+  }
+  33.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.954);
+  }
+  36.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.02);
+  }
+  38.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.057);
+  }
+  41.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.059);
+  }
+  43.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.037);
+  }
+  45.96% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.011);
+  }
+  48.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-rubber-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  56.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.167);
+  }
+  58.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.259);
+  }
+  61.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.255);
+  }
+  63.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.17);
+  }
+  65.96% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.043);
+  }
+  68.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.923);
+  }
+  70.81% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.85);
+  }
+  73.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.84);
+  }
+  75.65% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.884);
+  }
+  78.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.954);
+  }
+  80.50% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.02);
+  }
+  82.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.057);
+  }
+  85.35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.059);
+  }
+  87.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.037);
+  }
+  90.19% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.011);
+  }
+  92.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-echo-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  12.04% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.026);
+  }
+  14.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  16.88% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.154);
+  }
+  19.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.18);
+  }
+  21.73% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.154);
+  }
+  24.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  26.58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.026);
+  }
+  29% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  31.42% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.026);
+  }
+  33.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  36.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.154);
+  }
+  38.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.18);
+  }
+  41.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.154);
+  }
+  43.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  45.96% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.026);
+  }
+  48.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-echo-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  56.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.026);
+  }
+  58.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  61.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.154);
+  }
+  63.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.18);
+  }
+  65.96% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.154);
+  }
+  68.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  70.81% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.026);
+  }
+  73.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  75.65% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.026);
+  }
+  78.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  80.50% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.154);
+  }
+  82.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.18);
+  }
+  85.35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.154);
+  }
+  87.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.09);
+  }
+  90.19% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.026);
+  }
+  92.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-L-slideleft {
+  0% {
+    opacity: 0;
+    transform: translate(-0.24em, 0em) scale(1);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(-0.24em, 0em) scale(1);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(-0.24em, 0em) scale(1);
+  }
+  11.62% {
+    opacity: 0.199;
+    transform: translate(-0.192em, 0em) scale(1);
+  }
+  13.62% {
+    opacity: 0.37;
+    transform: translate(-0.151em, 0em) scale(1);
+  }
+  15.62% {
+    opacity: 0.515;
+    transform: translate(-0.116em, 0em) scale(1);
+  }
+  17.62% {
+    opacity: 0.636;
+    transform: translate(-0.087em, 0em) scale(1);
+  }
+  19.62% {
+    opacity: 0.734;
+    transform: translate(-0.064em, 0em) scale(1);
+  }
+  21.62% {
+    opacity: 0.813;
+    transform: translate(-0.045em, 0em) scale(1);
+  }
+  23.62% {
+    opacity: 0.875;
+    transform: translate(-0.03em, 0em) scale(1);
+  }
+  25.62% {
+    opacity: 0.921;
+    transform: translate(-0.019em, 0em) scale(1);
+  }
+  27.62% {
+    opacity: 0.954;
+    transform: translate(-0.011em, 0em) scale(1);
+  }
+  29.62% {
+    opacity: 0.977;
+    transform: translate(-0.006em, 0em) scale(1);
+  }
+  31.62% {
+    opacity: 0.99;
+    transform: translate(-0.002em, 0em) scale(1);
+  }
+  33.62% {
+    opacity: 0.997;
+    transform: translate(-0.001em, 0em) scale(1);
+  }
+  35.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  37.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-0.24em, 0em) scale(1);
+  }
+}
+@keyframes mm-L-slideright {
+  0% {
+    opacity: 0;
+    transform: translate(0.24em, 0em) scale(1);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0.24em, 0em) scale(1);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0.24em, 0em) scale(1);
+  }
+  11.62% {
+    opacity: 0.199;
+    transform: translate(0.192em, 0em) scale(1);
+  }
+  13.62% {
+    opacity: 0.37;
+    transform: translate(0.151em, 0em) scale(1);
+  }
+  15.62% {
+    opacity: 0.515;
+    transform: translate(0.116em, 0em) scale(1);
+  }
+  17.62% {
+    opacity: 0.636;
+    transform: translate(0.087em, 0em) scale(1);
+  }
+  19.62% {
+    opacity: 0.734;
+    transform: translate(0.064em, 0em) scale(1);
+  }
+  21.62% {
+    opacity: 0.813;
+    transform: translate(0.045em, 0em) scale(1);
+  }
+  23.62% {
+    opacity: 0.875;
+    transform: translate(0.03em, 0em) scale(1);
+  }
+  25.62% {
+    opacity: 0.921;
+    transform: translate(0.019em, 0em) scale(1);
+  }
+  27.62% {
+    opacity: 0.954;
+    transform: translate(0.011em, 0em) scale(1);
+  }
+  29.62% {
+    opacity: 0.977;
+    transform: translate(0.006em, 0em) scale(1);
+  }
+  31.62% {
+    opacity: 0.99;
+    transform: translate(0.002em, 0em) scale(1);
+  }
+  33.62% {
+    opacity: 0.997;
+    transform: translate(0.001em, 0em) scale(1);
+  }
+  35.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  37.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0.24em, 0em) scale(1);
+  }
+}
+@keyframes mm-L-zoomout {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.45);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.45);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.45);
+  }
+  11.76% {
+    opacity: 0.199;
+    transform: translate(0em, 0em) scale(1.36);
+  }
+  13.90% {
+    opacity: 0.37;
+    transform: translate(0em, 0em) scale(1.283);
+  }
+  16.04% {
+    opacity: 0.515;
+    transform: translate(0em, 0em) scale(1.218);
+  }
+  18.19% {
+    opacity: 0.636;
+    transform: translate(0em, 0em) scale(1.164);
+  }
+  20.33% {
+    opacity: 0.734;
+    transform: translate(0em, 0em) scale(1.12);
+  }
+  22.47% {
+    opacity: 0.813;
+    transform: translate(0em, 0em) scale(1.084);
+  }
+  24.62% {
+    opacity: 0.875;
+    transform: translate(0em, 0em) scale(1.056);
+  }
+  26.76% {
+    opacity: 0.921;
+    transform: translate(0em, 0em) scale(1.035);
+  }
+  28.90% {
+    opacity: 0.954;
+    transform: translate(0em, 0em) scale(1.02);
+  }
+  31.04% {
+    opacity: 0.977;
+    transform: translate(0em, 0em) scale(1.01);
+  }
+  33.19% {
+    opacity: 0.99;
+    transform: translate(0em, 0em) scale(1.004);
+  }
+  35.33% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1.001);
+  }
+  37.47% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  39.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.45);
+  }
+}
+@keyframes mm-L-flicker {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  9.62% {
+    opacity: 0.45;
+    transform: translate(0em, 0em) scale(1);
+  }
+  10.67% {
+    opacity: 0.465;
+    transform: translate(0em, 0em) scale(1);
+  }
+  11.73% {
+    opacity: 0.481;
+    transform: translate(0em, 0em) scale(1);
+  }
+  12.78% {
+    opacity: 0.496;
+    transform: translate(0em, 0em) scale(1);
+  }
+  13.84% {
+    opacity: 0.102;
+    transform: translate(0em, 0em) scale(1);
+  }
+  14.89% {
+    opacity: 0.105;
+    transform: translate(0em, 0em) scale(1);
+  }
+  15.95% {
+    opacity: 0.542;
+    transform: translate(0em, 0em) scale(1);
+  }
+  17% {
+    opacity: 0.557;
+    transform: translate(0em, 0em) scale(1);
+  }
+  18.06% {
+    opacity: 0.572;
+    transform: translate(0em, 0em) scale(1);
+  }
+  19.12% {
+    opacity: 0.588;
+    transform: translate(0em, 0em) scale(1);
+  }
+  20.17% {
+    opacity: 0.121;
+    transform: translate(0em, 0em) scale(1);
+  }
+  21.23% {
+    opacity: 0.124;
+    transform: translate(0em, 0em) scale(1);
+  }
+  22.28% {
+    opacity: 0.633;
+    transform: translate(0em, 0em) scale(1);
+  }
+  23.34% {
+    opacity: 0.649;
+    transform: translate(0em, 0em) scale(1);
+  }
+  24.39% {
+    opacity: 0.664;
+    transform: translate(0em, 0em) scale(1);
+  }
+  25.45% {
+    opacity: 0.679;
+    transform: translate(0em, 0em) scale(1);
+  }
+  26.50% {
+    opacity: 0.139;
+    transform: translate(0em, 0em) scale(1);
+  }
+  27.56% {
+    opacity: 0.142;
+    transform: translate(0em, 0em) scale(1);
+  }
+  28.62% {
+    opacity: 0.725;
+    transform: translate(0em, 0em) scale(1);
+  }
+  29.67% {
+    opacity: 0.74;
+    transform: translate(0em, 0em) scale(1);
+  }
+  30.73% {
+    opacity: 0.756;
+    transform: translate(0em, 0em) scale(1);
+  }
+  31.78% {
+    opacity: 0.771;
+    transform: translate(0em, 0em) scale(1);
+  }
+  32.84% {
+    opacity: 0.157;
+    transform: translate(0em, 0em) scale(1);
+  }
+  33.89% {
+    opacity: 0.16;
+    transform: translate(0em, 0em) scale(1);
+  }
+  34.95% {
+    opacity: 0.817;
+    transform: translate(0em, 0em) scale(1);
+  }
+  36% {
+    opacity: 0.832;
+    transform: translate(0em, 0em) scale(1);
+  }
+  37.06% {
+    opacity: 0.847;
+    transform: translate(0em, 0em) scale(1);
+  }
+  38.12% {
+    opacity: 0.863;
+    transform: translate(0em, 0em) scale(1);
+  }
+  39.17% {
+    opacity: 0.176;
+    transform: translate(0em, 0em) scale(1);
+  }
+  40.23% {
+    opacity: 0.179;
+    transform: translate(0em, 0em) scale(1);
+  }
+  41.28% {
+    opacity: 0.908;
+    transform: translate(0em, 0em) scale(1);
+  }
+  42.34% {
+    opacity: 0.924;
+    transform: translate(0em, 0em) scale(1);
+  }
+  43.39% {
+    opacity: 0.939;
+    transform: translate(0em, 0em) scale(1);
+  }
+  44.45% {
+    opacity: 0.191;
+    transform: translate(0em, 0em) scale(1);
+  }
+  45.50% {
+    opacity: 0.194;
+    transform: translate(0em, 0em) scale(1);
+  }
+  46.56% {
+    opacity: 0.197;
+    transform: translate(0em, 0em) scale(1);
+  }
+  47.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+}
+@keyframes mm-L-wobble {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.96);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.96);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.96);
+  }
+  10.87% {
+    opacity: 0.081;
+    transform: translate(0.022em, 0em) scale(0.963);
+  }
+  12.12% {
+    opacity: 0.158;
+    transform: translate(0.039em, 0em) scale(0.966);
+  }
+  13.37% {
+    opacity: 0.23;
+    transform: translate(0.048em, 0em) scale(0.969);
+  }
+  14.62% {
+    opacity: 0.298;
+    transform: translate(0.047em, 0em) scale(0.972);
+  }
+  15.87% {
+    opacity: 0.361;
+    transform: translate(0.038em, 0em) scale(0.974);
+  }
+  17.12% {
+    opacity: 0.421;
+    transform: translate(0.022em, 0em) scale(0.977);
+  }
+  18.37% {
+    opacity: 0.477;
+    transform: translate(0.004em, 0em) scale(0.979);
+  }
+  19.62% {
+    opacity: 0.529;
+    transform: translate(-0.014em, 0em) scale(0.981);
+  }
+  20.87% {
+    opacity: 0.578;
+    transform: translate(-0.029em, 0em) scale(0.983);
+  }
+  22.12% {
+    opacity: 0.623;
+    transform: translate(-0.037em, 0em) scale(0.985);
+  }
+  23.37% {
+    opacity: 0.665;
+    transform: translate(-0.037em, 0em) scale(0.987);
+  }
+  24.62% {
+    opacity: 0.704;
+    transform: translate(-0.031em, 0em) scale(0.988);
+  }
+  25.87% {
+    opacity: 0.739;
+    transform: translate(-0.02em, 0em) scale(0.99);
+  }
+  27.12% {
+    opacity: 0.772;
+    transform: translate(-0.006em, 0em) scale(0.991);
+  }
+  28.37% {
+    opacity: 0.802;
+    transform: translate(0.008em, 0em) scale(0.992);
+  }
+  29.62% {
+    opacity: 0.829;
+    transform: translate(0.019em, 0em) scale(0.993);
+  }
+  30.87% {
+    opacity: 0.853;
+    transform: translate(0.026em, 0em) scale(0.994);
+  }
+  32.12% {
+    opacity: 0.875;
+    transform: translate(0.027em, 0em) scale(0.995);
+  }
+  33.37% {
+    opacity: 0.895;
+    transform: translate(0.023em, 0em) scale(0.996);
+  }
+  34.62% {
+    opacity: 0.912;
+    transform: translate(0.015em, 0em) scale(0.996);
+  }
+  35.87% {
+    opacity: 0.928;
+    transform: translate(0.006em, 0em) scale(0.997);
+  }
+  37.12% {
+    opacity: 0.941;
+    transform: translate(-0.004em, 0em) scale(0.998);
+  }
+  38.37% {
+    opacity: 0.953;
+    transform: translate(-0.011em, 0em) scale(0.998);
+  }
+  39.62% {
+    opacity: 0.963;
+    transform: translate(-0.016em, 0em) scale(0.999);
+  }
+  40.87% {
+    opacity: 0.971;
+    transform: translate(-0.016em, 0em) scale(0.999);
+  }
+  42.12% {
+    opacity: 0.979;
+    transform: translate(-0.014em, 0em) scale(0.999);
+  }
+  43.37% {
+    opacity: 0.984;
+    transform: translate(-0.01em, 0em) scale(0.999);
+  }
+  44.62% {
+    opacity: 0.989;
+    transform: translate(-0.004em, 0em) scale(1);
+  }
+  45.87% {
+    opacity: 0.993;
+    transform: translate(0.001em, 0em) scale(1);
+  }
+  47.12% {
+    opacity: 0.995;
+    transform: translate(0.004em, 0em) scale(1);
+  }
+  48.37% {
+    opacity: 0.997;
+    transform: translate(0.006em, 0em) scale(1);
+  }
+  49.62% {
+    opacity: 0.999;
+    transform: translate(0.006em, 0em) scale(1);
+  }
+  50.87% {
+    opacity: 0.999;
+    transform: translate(0.004em, 0em) scale(1);
+  }
+  52.12% {
+    opacity: 1;
+    transform: translate(0.002em, 0em) scale(1);
+  }
+  53.37% {
+    opacity: 1;
+    transform: translate(0.001em, 0em) scale(1);
+  }
+  54.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(0.96);
+  }
+}
+@keyframes mm-L-rollin {
+  0% {
+    opacity: 0;
+    transform: translate(-0.15em, 0.09em) scale(0.9);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(-0.15em, 0.09em) scale(0.9);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(-0.15em, 0.09em) scale(0.9);
+  }
+  11.90% {
+    opacity: 0.199;
+    transform: translate(-0.12em, 0.072em) scale(0.92);
+  }
+  14.19% {
+    opacity: 0.37;
+    transform: translate(-0.094em, 0.057em) scale(0.937);
+  }
+  16.47% {
+    opacity: 0.515;
+    transform: translate(-0.073em, 0.044em) scale(0.951);
+  }
+  18.76% {
+    opacity: 0.636;
+    transform: translate(-0.055em, 0.033em) scale(0.964);
+  }
+  21.04% {
+    opacity: 0.734;
+    transform: translate(-0.04em, 0.024em) scale(0.973);
+  }
+  23.33% {
+    opacity: 0.813;
+    transform: translate(-0.028em, 0.017em) scale(0.981);
+  }
+  25.62% {
+    opacity: 0.875;
+    transform: translate(-0.019em, 0.011em) scale(0.988);
+  }
+  27.90% {
+    opacity: 0.921;
+    transform: translate(-0.012em, 0.007em) scale(0.992);
+  }
+  30.19% {
+    opacity: 0.954;
+    transform: translate(-0.007em, 0.004em) scale(0.995);
+  }
+  32.47% {
+    opacity: 0.977;
+    transform: translate(-0.003em, 0.002em) scale(0.998);
+  }
+  34.76% {
+    opacity: 0.99;
+    transform: translate(-0.001em, 0.001em) scale(0.999);
+  }
+  37.04% {
+    opacity: 0.997;
+    transform: translate(0em, 0em) scale(1);
+  }
+  39.33% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  41.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-0.15em, 0.09em) scale(0.9);
+  }
+}
+@keyframes mm-L-stomp {
+  0% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.6);
+  }
+  9.23% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.6);
+  }
+  9.62% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.6);
+  }
+  11.19% {
+    opacity: 0.286;
+    transform: translate(0em, 0em) scale(1.517);
+  }
+  12.76% {
+    opacity: 0.571;
+    transform: translate(0em, 0em) scale(1.441);
+  }
+  14.33% {
+    opacity: 0.857;
+    transform: translate(0em, 0em) scale(1.37);
+  }
+  15.90% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.306);
+  }
+  17.47% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.248);
+  }
+  19.04% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.196);
+  }
+  20.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.15);
+  }
+  22.19% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.11);
+  }
+  23.76% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.077);
+  }
+  25.33% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.049);
+  }
+  26.90% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.028);
+  }
+  28.47% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.012);
+  }
+  30.04% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1.003);
+  }
+  31.62% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  82.69% {
+    opacity: 1;
+    transform: translate(0em, 0em) scale(1);
+  }
+  92.31% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0em, 0em) scale(1.6);
+  }
+}
+@keyframes mm-W-jelly-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  12.50% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.199);
+  }
+  15.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.262);
+  }
+  18.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.172);
+  }
+  21.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  24.04% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.854);
+  }
+  26.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.813);
+  }
+  29.81% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.881);
+  }
+  32.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  35.58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.093);
+  }
+  38.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.113);
+  }
+  41.35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.066);
+  }
+  44.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  47.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.96);
+  }
+  50% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.963);
+  }
+  52.88% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.987);
+  }
+  55.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-jelly-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  56.73% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.199);
+  }
+  59.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.262);
+  }
+  62.50% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.172);
+  }
+  65.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  68.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.854);
+  }
+  71.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.813);
+  }
+  74.04% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.881);
+  }
+  76.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  79.81% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.093);
+  }
+  82.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.113);
+  }
+  85.58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.066);
+  }
+  88.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  91.35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.96);
+  }
+  94.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.963);
+  }
+  97.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(0.987);
+  }
+  100% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-ping-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  11.35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.004);
+  }
+  13.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.028);
+  }
+  14.81% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.086);
+  }
+  16.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.177);
+  }
+  18.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.287);
+  }
+  20% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.394);
+  }
+  21.73% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.472);
+  }
+  23.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.5);
+  }
+  25.19% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.472);
+  }
+  26.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.394);
+  }
+  28.65% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.287);
+  }
+  30.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.177);
+  }
+  32.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.086);
+  }
+  33.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.028);
+  }
+  35.58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.004);
+  }
+  37.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-ping-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  55.58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.004);
+  }
+  57.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.028);
+  }
+  59.04% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.086);
+  }
+  60.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.177);
+  }
+  62.50% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.287);
+  }
+  64.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.394);
+  }
+  65.96% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.472);
+  }
+  67.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.5);
+  }
+  69.42% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.472);
+  }
+  71.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.394);
+  }
+  72.88% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.287);
+  }
+  74.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.177);
+  }
+  76.35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.086);
+  }
+  78.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.028);
+  }
+  79.81% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.004);
+  }
+  81.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-tada-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  12.79% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.115);
+  }
+  15.96% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.178);
+  }
+  19.13% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.175);
+  }
+  22.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.117);
+  }
+  25.48% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.03);
+  }
+  28.65% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.053);
+  }
+  31.83% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.103);
+  }
+  35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.11);
+  }
+  38.17% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.08);
+  }
+  41.35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.032);
+  }
+  44.52% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.013);
+  }
+  47.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.039);
+  }
+  50.87% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.04);
+  }
+  54.04% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.025);
+  }
+  57.21% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  60.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-tada-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  57.02% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.115);
+  }
+  60.19% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.178);
+  }
+  63.37% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.175);
+  }
+  66.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.117);
+  }
+  69.71% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.03);
+  }
+  72.88% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.053);
+  }
+  76.06% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.103);
+  }
+  79.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.11);
+  }
+  82.40% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.08);
+  }
+  85.58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.032);
+  }
+  88.75% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.013);
+  }
+  91.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.039);
+  }
+  95.10% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.04);
+  }
+  98.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.025);
+  }
+  100% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  100% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-hop-a {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  9.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  12.04% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.115);
+  }
+  14.46% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.198);
+  }
+  16.88% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.24);
+  }
+  19.31% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.24);
+  }
+  21.73% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.203);
+  }
+  24.15% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.141);
+  }
+  26.58% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.069);
+  }
+  29% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  31.42% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.054);
+  }
+  33.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.085);
+  }
+  36.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.092);
+  }
+  38.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.08);
+  }
+  41.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.055);
+  }
+  43.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.028);
+  }
+  45.96% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  48.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  49.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  50% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+@keyframes mm-W-hop-b {
+  0% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.46% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  53.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  56.27% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.115);
+  }
+  58.69% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.198);
+  }
+  61.12% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.24);
+  }
+  63.54% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.24);
+  }
+  65.96% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.203);
+  }
+  68.38% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.141);
+  }
+  70.81% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.069);
+  }
+  73.23% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  75.65% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.054);
+  }
+  78.08% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.085);
+  }
+  80.50% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.092);
+  }
+  82.92% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.08);
+  }
+  85.35% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.055);
+  }
+  87.77% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.028);
+  }
+  90.19% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1.008);
+  }
+  92.62% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  93.85% {
+    background-color: #ffd23f;
+    color: #1b1210;
+    transform: scale(1);
+  }
+  94.23% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(255, 210, 63, 0);
+    color: #ffffff;
+    transform: scale(1);
+  }
+}
+.live-motion.is-playing .mm-shake {
+  animation: mm-L-shake 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-pop .mw-a {
+  animation: mm-W-pop-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-pop .mw-b {
+  animation: mm-W-pop-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-reveal .mw-a {
+  animation: mm-R-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-reveal .mw-b {
+  animation: mm-R-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-zoom {
+  animation: mm-L-zoom 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-slide {
+  animation: mm-L-slide 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-fade {
+  animation: mm-L-fade 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-bounce .mw-a {
+  animation: mm-W-bounce-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-bounce .mw-b {
+  animation: mm-W-bounce-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-slam .mw-a {
+  animation: mm-W-slam-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-slam .mw-b {
+  animation: mm-W-slam-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-pulse .mw-a {
+  animation: mm-W-pulse-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-pulse .mw-b {
+  animation: mm-W-pulse-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-drift {
+  animation: mm-L-drift 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-rise {
+  animation: mm-L-rise 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-spring .mw-a {
+  animation: mm-W-spring-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-spring .mw-b {
+  animation: mm-W-spring-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-settle {
+  animation: mm-L-settle 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-swell .mw-a {
+  animation: mm-W-swell-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-swell .mw-b {
+  animation: mm-W-swell-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-focus {
+  animation: mm-L-focus 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-kick .mw-a {
+  animation: mm-W-kick-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-kick .mw-b {
+  animation: mm-W-kick-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-glide {
+  animation: mm-L-glide 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-softsnap .mw-a {
+  animation: mm-W-softsnap-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-softsnap .mw-b {
+  animation: mm-W-softsnap-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-floatzoom {
+  animation: mm-L-floatzoom 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-breathe {
+  animation: mm-L-breathe 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-punch .mw-a {
+  animation: mm-W-punch-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-punch .mw-b {
+  animation: mm-W-punch-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-dropin {
+  animation: mm-L-dropin 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-cinelift {
+  animation: mm-L-cinelift 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-rubber .mw-a {
+  animation: mm-W-rubber-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-rubber .mw-b {
+  animation: mm-W-rubber-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-echo .mw-a {
+  animation: mm-W-echo-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-echo .mw-b {
+  animation: mm-W-echo-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-slideleft {
+  animation: mm-L-slideleft 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-slideright {
+  animation: mm-L-slideright 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-zoomout {
+  animation: mm-L-zoomout 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-flicker {
+  animation: mm-L-flicker 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-wobble {
+  animation: mm-L-wobble 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-rollin {
+  animation: mm-L-rollin 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-stomp {
+  animation: mm-L-stomp 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-jelly .mw-a {
+  animation: mm-W-jelly-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-jelly .mw-b {
+  animation: mm-W-jelly-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-ping .mw-a {
+  animation: mm-W-ping-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-ping .mw-b {
+  animation: mm-W-ping-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-tada .mw-a {
+  animation: mm-W-tada-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-tada .mw-b {
+  animation: mm-W-tada-b 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-hop .mw-a {
+  animation: mm-W-hop-a 2.6s linear infinite;
+}
+.live-motion.is-playing .mm-hop .mw-b {
+  animation: mm-W-hop-b 2.6s linear infinite;
+}
+
+/* ---- Home font cards: the Hindi tag sits above the sample instead of on top of it ---- */
+.cf-font-wall .cf-font-tag { position: relative; top: auto; right: auto; order: -1; align-self: flex-end; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* Responsive font-card label: reserve its own row at every width. */
+.cf-home .cf-font-wall article { min-width: 0; }
+.cf-home .cf-font-wall .cf-font-tag { position: static; flex: 0 0 auto; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
+.cf-home .cf-font-wall .cf-font-sample { flex-shrink: 0; }
