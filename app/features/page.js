@@ -1,4 +1,5 @@
 import ThemeToggle from '../../components/ThemeToggle';
+import SmoothAnchors from '../../components/SmoothAnchors';
 import { STYLES, FONTS, ANIMS, STYLE_GROUPS } from '../../lib/styles';
 import { LANGS } from '../../lib/languages';
 import './features.css';
@@ -34,6 +35,7 @@ const FEATURES = [
 
 export default function FeaturesPage() {
   return (<div className="fx">
+    <SmoothAnchors />
     <header className="top"><a className="brand cf-brand-link" href="/"><i className="logo" />CaptionFrog</a><div className="row tight top-actions"><ThemeToggle /><a className="btn ghost sm" href="/">← Home</a></div></header>
     <main>
       <section className="fx-hero">

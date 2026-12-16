@@ -12,6 +12,8 @@ import PositionTimeline from '../components/PositionTimeline';
 import { preserveLocked, addAt } from '../lib/editing';
 import WordTimeline from '../components/WordTimeline';
 import ColorField from '../components/ColorField';
+import CaptionStylePreview from '../components/CaptionStylePreview';
+import useProgressive from '../components/useProgressive';
 import Timeline from '../components/Timeline';
 import { DonateCard, DonateModal } from '../components/Donate';
 
@@ -294,6 +296,8 @@ export default function CaptionFrogStudio() {
   }, []);
   const [styleGroup, setStyleGroup] = useState('all');
   const [styleSearch, setStyleSearch] = useState('');
+  const styleList = useMemo(() => { const q = styleSearch.toLowerCase(); return STYLES.filter(s => matchesStyleGroup(s, styleGroup) && `${s.name} ${s.font}`.toLowerCase().includes(q)); }, [styleGroup, styleSearch]);
+  const [styleCount, styleMore] = useProgressive(styleList.length, styleGroup + '|' + styleSearch, 24, 18);
   const [homeCat, setHomeCat] = useState('highlight');
   const [fontKind, setFontKind] = useState('all');
   const [homeLimit, setHomeLimit] = useState(48);
@@ -1102,17 +1106,19 @@ export default function CaptionFrogStudio() {
                 <div className={'style-search-wrap' + (styleSearchOpen ? ' is-open' : '')}><input id="style-search-field" className="capin style-search" aria-label="Search styles" placeholder="Search style or font…" value={styleSearch} onChange={e => setStyleSearch(e.target.value)} onKeyDown={e => { if (e.key === "Escape" || e.key === "Enter") setStyleSearchOpen(false); }} />{styleSearch && <button type="button" className="ib" aria-label="Clear style search" onClick={() => setStyleSearch('')}>×</button>}<button type="button" className="ib style-search-done" aria-label="Close search" onClick={() => setStyleSearchOpen(false)}><HeaderIcon name="close" /></button></div></div>
               <div className="editor-category-wrap"><CategoryRow rowRef={categoryListRef} className="style-filters" aria-label="Caption style categories">{[['all', 'All'], ...STYLE_GROUPS].map(([id, label]) => <button key={id} className={'tab' + (styleGroup === id ? ' on' : '')} onClick={() => setStyleGroup(id)}>{label}</button>)}</CategoryRow><div className="editor-category-scroll"><button type="button" className="tab" aria-label="Scroll categories left" onClick={() => scrollStyleCategories(-1)}>←</button><button type="button" className="tab" aria-label="Scroll categories right" onClick={() => scrollStyleCategories(1)}>→</button></div></div>
               <p className="preset-help">Tap a style to apply it; preview motion below. Select a look to apply it to your video.</p><div className="grid style-grid">
-                {STYLES.filter(s => matchesStyleGroup(s, styleGroup) && `${s.name} ${s.font}`.toLowerCase().includes(styleSearch.toLowerCase())).map((s) => (
+                {styleList.slice(0, styleCount).map((s) => (
                   <button key={s.id} className={'sty' + (st.id === s.id ? ' on' : '')} onClick={() => pickStyle(s)} aria-label={s.name} aria-pressed={st.id === s.id}
                     style={{
                       fontFamily: `'${s.font}', sans-serif`, fontWeight: FONTS[s.font].w, textTransform: s.upper ? 'uppercase' : 'none', fontSize: 17, color: s.c1,
                       background: 'var(--card)', borderRadius: 12, WebkitTextStroke: s.sw ? `${s.sw * 12}px ${s.stroke}` : 0, paintOrder: 'stroke fill',
                       textShadow: s.glow ? `0 0 8px ${s.c2}` : 'none'
                     }}>
-                    <span className="preset-stage"><span className={'preset-sample motion-' + s.anim} style={{ background: s.box || 'transparent', borderRadius: s.box ? 6 : 0, padding: s.box ? '4px 6px' : 0 }}>{(s.group === 'hindi' && sample === 'Make every word count' ? 'अपनी कहानी खुद लिखो' : sample.trim() || 'Make every word count').split(/\s+/).map((w, i) => <span key={i} className="sample-word" style={{ color: i === 1 ? s.c2 : s.c1, background: i === 1 && s.hbox ? s.hbox : undefined, borderRadius: 4, opacity: s.dim && i !== 1 ? .6 : 1 }}>{w}{' '}</span>)}</span></span><small className="preset-name">{s.name}</small><span className="preset-meta">{s.font} · {ANIMS.find(([id]) => id === s.anim)?.[1]}</span>
+                    <span className="preset-stage"><span className="preset-sample"><CaptionStylePreview s={s} sample={s.group === 'hindi' && sample === 'Make every word count' ? 'अपनी कहानी खुद लिखो' : sample.trim() || 'Make every word count'} /></span></span><small className="preset-name">{s.name}</small><span className="preset-meta">{s.font} · {ANIMS.find(([id]) => id === s.anim)?.[1]}</span>
                   </button>
                 ))}
               </div>
+              {styleCount < styleList.length && <div ref={styleMore} className="cf-list-end" aria-hidden="true" />}
+              {!styleList.length && <p className="mute">No styles match your search.</p>}
               <div id="style-fonts" className="lbl">Font {dev && <span>· Hindi uses a Devanagari-compatible font</span>}</div>
               <div className="cf-font-count">{Object.keys(FONTS).length} fonts · {Object.values(FONTS).filter(i => i.dev).length} with Hindi support</div>
               <div className="font-picker" role="group" aria-label="Caption font">

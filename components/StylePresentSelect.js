@@ -1,20 +1,27 @@
 'use client';
-import { STYLES, STYLE_GROUPS } from '../lib/styles';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { STYLES, STYLE_GROUPS, FONTS, ANIMS, matchesStyleGroup } from '../lib/styles';
+import CaptionStylePreview from './CaptionStylePreview';
+import useProgressive from './useProgressive';
 
-// Every caption style, grouped by category, so word and timeline editors offer the same styles as the main Style tab.
-const LABELS = Object.fromEntries(STYLE_GROUPS);
-const GROUPS = (() => {
-    const order = [...new Set([...STYLE_GROUPS.map(([id]) => id), ...STYLES.map(s => s.group)])];
-    return order.map(id => [id, LABELS[id] || id, STYLES.filter(s => s.group === id)]).filter(([, , list]) => list.length);
-})();
-
+export function VisualPicker({ kind, value = '', onPick, label, hindi = false }) {
+  const [open, setOpen] = useState(false), [group, setGroup] = useState('all');
+  const ref = useRef(null), trigger = useRef(null);
+  const styles = useMemo(() => STYLES.filter(s => matchesStyleGroup(s, group)), [group]);
+  const [shown, more] = useProgressive(styles.length, group, 24, 12);
+  useEffect(() => { if (open && ref.current && !ref.current.open) ref.current.showModal(); }, [open]);
+  const close = () => { ref.current?.close(); setOpen(false); trigger.current?.focus(); };
+  const pick = v => { close(); onPick(v); };
+  const name = kind === 'style' ? 'Choose a style…' : kind === 'font' ? value : ANIMS.find(([id]) => id === value)?.[1];
+  return <div className="cf-visual-picker">
+    <button ref={trigger} type="button" className="capin cf-picker-trigger" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{name || 'Caption default'} <span aria-hidden="true">⌄</span></button>
+    {open && <dialog ref={ref} className="cf-word-dialog cf-visual-dialog" aria-label={label} onCancel={e => { e.preventDefault(); e.stopPropagation(); close(); }}>
+      <div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>{label}</strong><button type="button" className="btn ghost sm" onClick={close}>× Close</button></div>
+      {kind === 'style' ? <><div className="cf-picker-categories" role="group" aria-label="Style categories">{[['all','All'], ...STYLE_GROUPS].map(([id,n]) => <button type="button" key={id} className={'tab'+(group===id?' on':'')} onClick={() => setGroup(id)}>{n}</button>)}</div><div className="grid style-grid">{styles.slice(0, shown).map(s => <button type="button" key={s.id} className="sty" onClick={() => pick(s)} style={{fontFamily:`'${s.font}', sans-serif`,fontWeight:FONTS[s.font].w,textTransform:s.upper?'uppercase':'none',fontSize:17,color:s.c1,background:'var(--card)',borderRadius:12}}><span className="preset-stage"><span className="preset-sample"><CaptionStylePreview s={s} hindi={s.group==='hindi'} /></span></span><small className="preset-name">{s.name}</small><span className="preset-meta">{s.font} · {ANIMS.find(([id])=>id===s.anim)?.[1]}</span></button>)}</div>{shown < styles.length && <div ref={more} className="cf-list-end" aria-hidden="true" />}</> : <><button type="button" className={'btn ghost sm'+(!value?' on':'')} onClick={() => pick('')}>Caption default</button>{kind === 'font' ? <div className="font-picker">{Object.entries(FONTS).map(([f,info]) => <button type="button" key={f} disabled={hindi&&!info.dev} aria-pressed={value===f} className={'font-choice '+(value===f?'on':'')} onClick={()=>pick(f)}><span className="font-demo" style={{fontFamily:`"${f}", sans-serif`,fontWeight:info.w}}>{hindi&&info.dev?'नमस्ते':'Aa 123'}</span><small>{f}</small>{hindi&&!info.dev&&<span className="font-note">Latin only</span>}</button>)}</div> : <div className="motion-picker live-motion is-playing">{ANIMS.map(([v,n]) => <button type="button" key={v} aria-pressed={value===v} className={'motion-choice '+(value===v?'on':'')} onClick={()=>pick(v)}><span className="motion-stage" aria-hidden="true"><span className={'mm mm-'+v}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span></span><small>{n}</small></button>)}</div>}</>}
+      </div>
+    </dialog>}
+  </div>;
+}
 export default function StylePresetSelect({ onPick, label = 'Apply a caption style' }) {
-    return (
-        <label style={{ gridColumn: '1 / -1' }}>{label} <small>({STYLES.length} styles)</small>
-            <select className="capin" value="" aria-label={label} onChange={e => { const s = STYLES.find(x => x.id === e.target.value); if (s) onPick(s); }}>
-                <option value="">Choose a style…</option>
-                {GROUPS.map(([id, name, list]) => <optgroup key={id} label={`${name} (${list.length})`}>{list.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
-            </select>
-        </label>
-    );
+  return <div style={{gridColumn:'1 / -1'}}>{label} <small>({STYLES.length} styles)</small><VisualPicker kind="style" label={label} onPick={onPick}/></div>;
 }

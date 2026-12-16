@@ -1,9 +1,9 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { FONTS, ANIMS } from '../lib/styles';
 import { wordFont, wordText, wordDecoration, individualMotion, wordFx, wordFxCss } from '../lib/caption-render';
 import { ensureFonts } from '../lib/export';
-import StylePresetSelect from './StylePresentSelect';
+import StylePresetSelect, { VisualPicker } from './StylePresentSelect';
 import ColorField from './ColorField';
 import useConfirm from './useConfirm';
 
@@ -50,7 +50,7 @@ export function WordStylePanel({ draft, update, st, hindi }) {
             }} />
             <details open className="cf-word-style"><summary>Text</summary><div className="cf-word-style-grid">
                 <Field label="Color" full><ColorField label="Text colour" value={draft.color || st.c2 || '#ffffff'} onChange={v => set('color', v)} /></Field>
-                <Field label="Font"><select className="capin" value={draft.font || ''} onChange={e => set('font', e.target.value)}><option value="">Caption default</option>{Object.keys(FONTS).map(f => <option key={f} disabled={hindi && !FONTS[f].dev}>{f}</option>)}</select></Field>
+                <div className="cf-field"><span className="cf-field-label">Font</span><VisualPicker kind="font" label="Font" value={draft.font || ''} onPick={v => set('font', v)} hindi={hindi} /></div>
                 <Field label="Text case"><select className="capin" value={draft.textCase || ''} onChange={e => set('textCase', e.target.value)}><option value="">Caption default</option><option value="original">Original</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></Field>
                 <Field label={`Size (${draft.size || 100}%)`}><input type="range" min="50" max="200" step="5" value={draft.size || 100} onChange={e => set('size', +e.target.value)} /></Field>
                 <Field label={`Letter spacing (${spacing}%)`}><input type="range" min="0" max="40" value={spacing} onChange={e => set('spacing', +e.target.value)} /></Field>
@@ -58,7 +58,7 @@ export function WordStylePanel({ draft, update, st, hindi }) {
                 <div className="cf-fx-row">{[['italic', 'Italic'], ['underline', 'Underline'], ['strike', 'Strikethrough']].map(([k, l]) => <label key={k} className="cf-inline"><input type="checkbox" checked={!!(draft[k] ?? st[k])} onChange={e => set(k, e.target.checked)} />{l}</label>)}</div>
             </div></details>
             <details open className="cf-word-style"><summary>Motion &amp; shadow</summary><div className="cf-word-style-grid">
-                <Field label="Animation"><select className="capin" value={draft.animation || ''} onChange={e => set('animation', e.target.value)}><option value="">Caption default</option>{ANIMS.map(([a, n]) => <option key={a} value={a}>{n}</option>)}</select></Field>
+                <div className="cf-field"><span className="cf-field-label">Animation</span><VisualPicker kind="motion" label="Animation" value={draft.animation || ''} onPick={v => set('animation', v)} hindi={hindi} /></div>
                 <Field label={`Shadow (${Math.round(shadow * 100)}%)`}><input type="range" min="0" max="30" value={Math.round(shadow * 100)} onChange={e => set('shadow', +e.target.value / 100)} /></Field>
             </div></details>
             <details className="cf-word-style"><summary>Background &amp; border</summary><div className="cf-word-style-grid">
@@ -73,9 +73,15 @@ export function WordStylePanel({ draft, update, st, hindi }) {
 }
 
 // rows: [{ words: [{ t, on, style }] }]. Words with on=true are the ones being edited; the rest are dimmed context.
+// One preview loop: a short pause on the first frame, then the motion plays and holds.
+const LOOP_MS = 2800, MOTION_AT = .45;
 export function WordsPreview({ rows, more = 0, label, empty, st, fname }) {
     const [elapsed, setElapsed] = useState(0);
-    useEffect(() => { let id, origin; const tick = now => { origin ??= now; setElapsed(((now - origin) % 1500) / 1000); id = requestAnimationFrame(tick); }; id = requestAnimationFrame(tick); return () => cancelAnimationFrame(id); }, []);
+    const origin = useRef(null);
+    // Restart the loop whenever the pending style changes, so the person sees the new font, motion or style play from the start.
+    const sig = useMemo(() => JSON.stringify(rows), [rows]);
+    useEffect(() => { origin.current = null; }, [sig]);
+    useEffect(() => { let id; const tick = now => { origin.current ??= now; setElapsed(((now - origin.current) % LOOP_MS) / 1000); id = requestAnimationFrame(tick); }; id = requestAnimationFrame(tick); return () => cancelAnimationFrame(id); }, []);
     const fk = JSON.stringify([...new Set(rows.flatMap(r => r.words.map(w => wordFont({ t: w.t, style: w.style || {} }, fname))))]);
     useEffect(() => { ensureFonts(JSON.parse(fk)).catch(() => { }); }, [fk]);
     const px = 22;
@@ -87,7 +93,7 @@ export function WordsPreview({ rows, more = 0, label, empty, st, fname }) {
                 <div className="cf-prev-row" key={n} style={{ background: st.box || 'transparent', borderRadius: st.box ? 8 : 0, padding: st.box ? '3px 8px' : 0 }}>
                     {r.words.map((w, k) => {
                         const ws = { t: w.t, style: w.style || {} }, font = wordFont(ws, fname), size = px * (ws.style.size || 100) / 100;
-                        const m = w.on ? individualMotion({ s: 0, e: 1.5, style: ws.style }, st, elapsed) : { scale: 1, opacity: 1, dx: 0, dy: 0 };
+                        const m = w.on ? individualMotion({ s: MOTION_AT, e: 2.8, style: ws.style }, st, Math.max(elapsed, MOTION_AT)) : { scale: 1, opacity: 1, dx: 0, dy: 0 };
                         const d = wordDecoration(ws, size, st, w.on), sh = ws.style.shadow ?? st.shadow ?? 0;
                         return <span key={k} style={{ display: 'inline-block', marginLeft: k ? `${.25 * Math.max(0, Math.min(400, Number(w.style?.gap ?? st.wordGap ?? 100))) / 100}em` : 0, fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, ...wordFxCss(wordFx(ws, st), size), fontSize: size, color: ws.style.color || (w.on ? st.c2 : st.c1), opacity: (w.on ? 1 : .5) * (m.opacity ?? 1), transform: `translate(${(m.dx || 0) * size}px,${(m.dy || 0) * size}px) scale(${m.scale})`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: st.sw ? `${size * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: sh ? `0 ${size * sh}px ${size * sh * .6}px #0009` : 'none', outline: w.on ? '1px dashed #ffffff88' : undefined, outlineOffset: 3 }}>{wordText(ws, st)}</span>;
                     })}

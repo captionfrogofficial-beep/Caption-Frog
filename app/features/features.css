@@ -489,3 +489,7 @@ html {
   background: var(--bg, var(--panel));
   backdrop-filter: none;
 }
+
+/* Keep offscreen animated examples out of the rendering pipeline. */
+.fx .fx-visual { content-visibility: auto; contain-intrinsic-size: auto 180px; }
+@media (prefers-reduced-motion: no-preference) { html:has(.fx) { scroll-behavior: smooth; } }
