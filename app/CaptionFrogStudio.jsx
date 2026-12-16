@@ -14,10 +14,12 @@ import WordTimeline from '../components/WordTimeline';
 import ColorField from '../components/ColorField';
 import CaptionStylePreview from '../components/CaptionStylePreview';
 import useProgressive from '../components/useProgressive';
+import UploadPrompt from '../components/UploadPrompt';
 import Timeline from '../components/Timeline';
 import { DonateCard, DonateModal } from '../components/Donate';
 
 const DEBUG = process.env.NODE_ENV !== 'production';
+const ACTIVE_KEY = 'captionfrog-active-project';
 import { LANGS } from '../lib/languages';
 import { directTranscribe } from '../lib/direct-transcribe';
 import { fingerprint, getLocal, putLocal, listProjects, deleteProject, saveRecentMedia, pruneRecent } from '../lib/project-db';
@@ -211,12 +213,20 @@ function CapRow({ cap, i, active, issues = [], onSelect, onPlay, clipPlaying, on
   );
 }
 
-export default function CaptionFrogStudio() {
+export default function CaptionFrogStudio({ initialView = 'home' }) {
   const [ask, confirmation] = useConfirm();
   const [studioMotion, setStudioMotion] = useState(true);
   const [demoLang, setDemoLang] = useState('both');
   const [file, setFile] = useState(null);
   const [homeView, setHomeView] = useState(true);
+  // The editor lives on its own /editor page. Opening it directly (for example after a refresh) restores the last project from this device.
+  const [restoring, setRestoring] = useState(initialView === 'editor');
+  const restoreStarted = useRef(false);
+  const pushedEditor = useRef(false);
+  const homePick = useRef(null);
+  const [homeChoice, setHomeChoice] = useState(null);
+  const [uploadBar, setUploadBar] = useState(false);
+  const dropRef = useRef(null);
   const [importName, setImportName] = useState('');
   const newInput = useRef(null);
   const [uploadHelp, setUploadHelp] = useState('');
@@ -557,20 +567,39 @@ export default function CaptionFrogStudio() {
     window.addEventListener('beforeunload', guard);
     return () => window.removeEventListener('beforeunload', guard);
   }, [file]);
-  // Keep the editor session in memory when navigating home; no reload or data reset.
+  // The editor has its own page (/editor). Going Home keeps the session in memory; a refresh restores it from this device.
   const showEditor = () => {
     hasSession.current = true;
-    if (window.location.hash !== '#editor') window.history.pushState(null, '', '#editor');
+    if (window.location.pathname !== '/editor') { window.history.pushState(null, '', '/editor'); pushedEditor.current = true; }
+    else if (!pushedEditor.current) { window.history.replaceState(null, '', '/'); window.history.pushState(null, '', '/editor'); pushedEditor.current = true; } // opened directly: keep Home underneath so Back returns Home
     setHomeView(false); window.scrollTo(0, 0);
   };
+  const restoreActive = async () => {
+    if (operation.current || exportLock.current) return false;
+    let id = null; try { id = window.localStorage.getItem(ACTIVE_KEY); } catch { /* storage blocked */ }
+    if (!id) return false;
+    operation.current = true; setBusy('Restoring your project…');
+    try {
+      const [p, f] = await Promise.all([getLocal('projects', id), getLocal('media', id)]);
+      if (!p || !f) return false;
+      mediaSaved.current = true; await openProject(f, id, p); return true;
+    } catch { return false; } finally { operation.current = false; setBusy(''); }
+  };
   useEffect(() => {
-    if (window.location.hash === '#editor') window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  }, []);
+    if (initialView !== 'editor' || restoreStarted.current) return;
+    restoreStarted.current = true;
+    (async () => {
+      const ok = await restoreActive();
+      if (!ok) { window.history.replaceState(null, '', '/'); setHomeView(true); setStorageNote('Your last editing session could not be restored. Upload the video again or open it from My Projects.'); }
+      setRestoring(false);
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const navigate = () => {
-      if (window.location.hash === '#editor' && hasSession.current) { setHomeView(false); window.scrollTo(0, 0); return; }
+      if (window.location.pathname === '/editor' && hasSession.current) { setHomeView(false); window.scrollTo(0, 0); return; }
+      if (window.location.pathname === '/editor') { restoreActive().then(ok => { if (!ok) window.history.replaceState(null, '', '/'); }); return; }
       if (operation.current || exportLock.current) {
-        if (hasSession.current && !homeView) window.history.pushState(null, '', '#editor');
+        if (hasSession.current && !homeView) window.history.pushState(null, '', '/editor');
         return;
       }
       vref.current?.pause(); bgRef.current?.pause(); setPlaying(false); setFullPreview(false); setExportOpen(false); setHeaderMenu(false);
@@ -578,26 +607,42 @@ export default function CaptionFrogStudio() {
     };
     window.addEventListener('popstate', navigate);
     return () => window.removeEventListener('popstate', navigate);
-  }, [homeView]);
+  }, [homeView]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Home: show a compact Upload button in the sticky header whenever the main upload box is out of view (phones and tablets).
+  useEffect(() => {
+    if (editorVisible || restoring) { setUploadBar(false); return undefined; }
+    let raf = 0;
+    const check = () => { raf = 0; const el = dropRef.current; if (!el) return; const r = el.getBoundingClientRect(); setUploadBar(r.bottom < 64 || r.top > window.innerHeight); };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(check); };
+    check();
+    window.addEventListener('scroll', queue, { passive: true }); window.addEventListener('resize', queue);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', queue); window.removeEventListener('resize', queue); };
+  }, [editorVisible, restoring]);
   const saveBeforeSwitch = async () => {
     if (!file) return true;
     try { if (projectId && mediaSaved.current) { await persist(snapshot); return true; } }
     catch { /* Ask before replacing a project that could not be saved. */ }
     return ask('This project could not be saved locally. Replace it anyway?', 'Replace project');
   };
-  const openProject = async (f, id, previous) => {
+  const openProject = async (f, id, previous, choice) => {
     setDownloadedExport(null); setSavedExport(null); setExportResult(null); setExportError(''); setExportOpen(false); setFile(f); setUrl(URL.createObjectURL(f));
     setWordPopup(false); setStylePopup(false); setProjectId(id); memoryCache.current = {}; setLang(previous?.lang || 'original'); setCaptionLang(previous?.captionLang || 'original');
     last.current = { g: '', t: 0 };
     const old = previous?.hist || { past: [], cur: [], future: [] };
-    const style = previous?.st || STYLES[0];
+    // A style or font picked on the Home screen becomes the starting look for a new project (saved edits of an old project are kept).
+    const fresh = !previous || !previous.hist?.cur?.length;
+    const picked = fresh && choice ? (choice.kind === 'font' ? { ...STYLES[0], font: choice.font } : choice.style) : null;
+    const style = picked || previous?.st || STYLES[0];
+    try { if (id && mediaSaved.current) window.localStorage.setItem(ACTIVE_KEY, id); else window.localStorage.removeItem(ACTIVE_KEY); } catch { /* storage blocked */ }
     setHist({ ...old, style, pastStyles: old.pastStyles?.length === old.past.length ? old.pastStyles : old.past.map(() => style), futureStyles: old.futureStyles?.length === old.future.length ? old.futureStyles : old.future.map(() => style) });
     setPos(previous?.pos || { x: 50, y: 72 }); setScale(previous?.scale || 100); setFrameId(previous?.frameId || 'orig'); setFit(previous?.fit || 'blur'); setQuality(previous?.quality || 'original');
     setDur(previous?.dur || 0); setDims(previous?.dims || { w: 9, h: 16 }); setReviewWarnings(previous?.reviewWarnings || []); setErr(''); setNote(''); setT(0); setProg(0); setPanel(previous?.hist?.cur?.length ? 'caps' : 'gen'); setPlaying(false); setSel(-1); showEditor();
+    if (choice && !fresh) notifySuccess('This video was already saved, so your saved style was kept.');
   };
   // File pickers are user-gesture based; browsers do not expose a gallery permission request API.
-  const browseVideo = () => {
+  const openPicker = (choice) => {
     if (busy || operation.current || exportLock.current) return;
+    homePick.current = choice || null;
     try {
       const input = newInput.current;
       if (!input) throw new Error('File picker unavailable');
@@ -607,7 +652,10 @@ export default function CaptionFrogStudio() {
       setUploadHelp('The file picker could not open. Check your browser permissions and try again.');
     }
   };
-  const selectVideo = async (f) => {
+  const browseVideo = () => openPicker(null);
+  const chooseHome = choice => { if (busy || operation.current || exportLock.current) return; setHomeChoice(choice); };
+  const homePickProps = choice => ({ role: 'button', tabIndex: 0, 'aria-label': `Use ${choice.label}`, onClick: () => chooseHome(choice), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseHome(choice); } } });
+  const selectVideo = async (f, choice) => {
     if (!f || busy || operation.current || exportLock.current) return;
     try {
       // Read only one byte to detect inaccessible files before replacing the current project.
@@ -617,9 +665,9 @@ export default function CaptionFrogStudio() {
       return;
     }
     setUploadHelp('');
-    await pick(f);
+    await pick(f, choice);
   };
-  const pick = async (f) => {
+  const pick = async (f, choice) => {
     if (!f || busy || operation.current || exportLock.current) return;
     operation.current = true; setImportName(f.name); setBusy('Preparing video…'); setStorageNote('');
     try {
@@ -628,7 +676,7 @@ export default function CaptionFrogStudio() {
       let id = null; let previous = null; mediaSaved.current = false;
       try { id = await fingerprint(f); } catch { setStorageNote('Duplicate check unavailable. You can still edit.'); }
       try { if (id) { previous = await getLocal('projects', id); setBusy('Saving video on this device…'); await saveRecentMedia(id, f); mediaSaved.current = true; } } catch { setStorageNote('Video could not be saved locally. Editing is still available.'); }
-      await openProject(f, id, previous);
+      await openProject(f, id, previous, choice);
     } catch (e) { mediaSaved.current = false; setStorageNote('Could not open video: ' + friendlyError(e)); }
     finally { operation.current = false; setBusy(''); setImportName(''); }
   };
@@ -639,21 +687,34 @@ export default function CaptionFrogStudio() {
     try { if (!await saveBeforeSwitch()) return; const [p, f] = await Promise.all([getLocal('projects', id), getLocal('media', id)]); if (!p || !f) throw new Error('Saved video missing. Upload the original video again.'); mediaSaved.current = true; await openProject(f, id, p); }
     catch (e) { setStorageNote(friendlyError(e)); } finally { operation.current = false; setBusy(''); setImportName(''); }
   };
-  const removeProject = async id => {
+  const removeProject = async (id, confirmed = false) => {
     if (busy || operation.current || exportLock.current) return;
     const active = id === projectId;
-    if (!(await ask(active ? 'You are currently editing this project. Permanently delete its video, captions, edits and cached export from this device?' : 'Permanently delete this local project and its caption cache?', 'Delete project'))) return;
+    if (!confirmed && !(await ask(active ? 'You are currently editing this project. Permanently delete its video, captions, edits and cached export from this device?' : 'Permanently delete this local project and its caption cache?', 'Delete project'))) return;
     operation.current = true; setBusy('Deleting project…');
     try {
       await saveQueue.current.catch(() => { }); await deleteProject(id);
-      if (active) { mediaSaved.current = false; dirty.current = false; hasSession.current = false; vref.current?.pause(); bgRef.current?.pause(); setPlaying(false); setFile(null); setUrl(''); setProjectId(null); resetCaps([]); setSavedExport(null); setExportResult(null); memoryCache.current = {}; setHomeView(true); setFullPreview(false); setExportOpen(false); window.history.replaceState(null, '', window.location.pathname + window.location.search); }
+      if (active) { mediaSaved.current = false; dirty.current = false; hasSession.current = false; vref.current?.pause(); bgRef.current?.pause(); setPlaying(false); setFile(null); setUrl(''); setProjectId(null); resetCaps([]); setSavedExport(null); setExportResult(null); memoryCache.current = {}; setHomeView(true); setFullPreview(false); setExportOpen(false); try { window.localStorage.removeItem(ACTIVE_KEY); } catch { /* storage blocked */ } window.history.replaceState(null, '', '/'); }
       await refreshProjects(); notifySuccess('Project deleted successfully.');
     } catch { setStorageNote('Could not delete project.'); } finally { operation.current = false; setBusy(''); }
   };
   const leaveProject = () => {
     if (busy || operation.current || exportLock.current) return;
-    if (window.location.hash === '#editor') window.history.back();
-    else { vref.current?.pause(); setHomeView(true); setHeaderMenu(false); refreshProjects(); }
+    if (window.location.pathname === '/editor' && pushedEditor.current) window.history.back();
+    else { vref.current?.pause(); if (window.location.pathname === '/editor') window.history.replaceState(null, '', '/'); setHomeView(true); setHeaderMenu(false); refreshProjects(); }
+  };
+  // Discard the current editing session (video, captions and edits on this device) after a confirmation, then return Home.
+  const resetEditing = async () => {
+    if (!file || busy || operation.current || exportLock.current) return;
+    setHeaderMenu(false);
+    if (!projectId) {
+      if (!(await ask('Reset current editing? Your captions and edits for this video will be cleared and you will return to Home.', 'Reset editing'))) return;
+      mediaSaved.current = false; dirty.current = false; hasSession.current = false; vref.current?.pause(); bgRef.current?.pause(); setPlaying(false); setFile(null); setUrl(''); resetCaps([]); setSavedExport(null); setExportResult(null); memoryCache.current = {}; setHomeView(true); setFullPreview(false); setExportOpen(false);
+      try { window.localStorage.removeItem(ACTIVE_KEY); } catch { /* storage blocked */ }
+      window.history.replaceState(null, '', '/'); return;
+    }
+    if (!(await ask('Reset current editing? The video, captions, edits and cached export for this project will be removed from this device and you will return to Home. This cannot be undone.', 'Reset editing'))) return;
+    await removeProject(projectId, true);
   };
   const seek = (s) => { segmentEnd.current = null; setClipIndex(null); const v = vref.current; if (v) { v.currentTime = Math.max(0, Math.min(Number.isFinite(v.duration) ? v.duration : Infinity, s)); setT(v.currentTime); } };
   const toggle = () => { segmentEnd.current = null; setClipIndex(null); const v = vref.current; if (!v) return; if (v.paused) v.play().catch(e => setErr(friendlyError(e))); else v.pause(); };
@@ -876,11 +937,11 @@ export default function CaptionFrogStudio() {
 
 
   const header = (
-    <header className={"top" + (editorVisible ? " editor-top" : "")}>
+    <header className={"top" + (editorVisible ? " editor-top" : "") + (!editorVisible && uploadBar ? " has-upload" : "")}>
       <span className="brand"><i className="logo" />CaptionFrog</span>
       {editorVisible && <div className="nav-preview-controls"><select className="nav-frame" aria-label="Video frame" title="Video frame" value={frameId} onChange={e => setFrameId(e.target.value)}>{FRAMES.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select><button className="btn ghost sm" title={largePreview ? "Compact preview" : "Large preview"} aria-label={largePreview ? "Compact preview" : "Large preview"} aria-pressed={largePreview} onClick={() => setLargePreview(v => !v)}><HeaderIcon name={largePreview ? "minimize" : "expand"} /></button><button className="btn ghost sm mobile-preview-toggle" title={previewHidden ? "Show video" : "Hide video"} aria-label={previewHidden ? "Show video" : "Hide video"} aria-expanded={!previewHidden} onClick={() => setPreviewHidden(v => !v)}><HeaderIcon name={previewHidden ? "eye" : "eyeOff"} /></button></div>}
       <div className="row tight top-actions">
-        <ThemeToggle />{!editorVisible && <a className="btn ghost sm" href="/features">Features</a>}<button className="btn ghost sm feedback-trigger" onClick={() => { openFeedback(editorVisible ? 'editor' : 'home'); }}>Feedback</button>
+        {!editorVisible && uploadBar && <button type="button" className="btn sm header-upload" disabled={!!busy} onClick={browseVideo}>+ Upload video</button>}<ThemeToggle />{!editorVisible && <a className="btn ghost sm header-features" href="/features">Features</a>}<button className="btn ghost sm feedback-trigger" onClick={() => { openFeedback(editorVisible ? 'editor' : 'home'); }}>Feedback</button>
         {editorVisible && <>
 
 
@@ -896,7 +957,7 @@ export default function CaptionFrogStudio() {
           {headerMenu && <div className="header-menu" id="header-more-options">
             <div className="header-menu-title">More options</div><div className="menu-theme"><ThemeToggle showLabel /></div><button type="button" disabled={!!busy} onClick={browseVideo}><HeaderIcon name="video" />New video</button>
             {editorVisible && <>
-              <button type="button" onClick={() => { openFeedback('editor'); setHeaderMenu(false); }}><HeaderIcon name="feedback" />Feedback</button><button type="button" disabled={!!busy} onClick={() => { setPanel('projects'); refreshProjects(); setHeaderMenu(false); }}><HeaderIcon name="folder" />My Projects</button><button type="button" disabled={!hist.past.length} onClick={() => { undo(); setHeaderMenu(false); }}><HeaderIcon name="undo" />Undo</button>
+              <button type="button" onClick={() => { openFeedback('editor'); setHeaderMenu(false); }}><HeaderIcon name="feedback" />Feedback</button><button type="button" disabled={!!busy} onClick={() => { setPanel('projects'); refreshProjects(); setHeaderMenu(false); }}><HeaderIcon name="folder" />My Projects</button><button type="button" disabled={!!busy} onClick={resetEditing}><HeaderIcon name="undo" />Reset current editing</button><button type="button" disabled={!hist.past.length} onClick={() => { undo(); setHeaderMenu(false); }}><HeaderIcon name="undo" />Undo</button>
               <button type="button" disabled={!hist.future.length} onClick={() => { redo(); setHeaderMenu(false); }}><HeaderIcon name="redo" />Redo</button>
               {note && <button type="button" onClick={() => { setNoteOpen(true); setHeaderMenu(false); }}><HeaderIcon name="feedback" />Last caption message</button>}
               {err && <button type="button" onClick={() => { setErrorOpen(true); setHeaderMenu(false); }}><HeaderIcon name="alert" />Last error</button>}
@@ -907,8 +968,8 @@ export default function CaptionFrogStudio() {
           </div>}
         </div>}
       </div>
-      {editorVisible && <div className="cf-editor-nav"><button type="button" className="cf-back" disabled={!!busy} onClick={leaveProject}>← Home</button><div className="cf-mobile-global" role="group" aria-label="Project history"><button type="button" className="ib" disabled={!hist.past.length} onClick={undo} title="Undo project edit" aria-label="Undo project edit"><HeaderIcon name="undo" /></button><button type="button" className="ib" disabled={!hist.future.length} onClick={redo} title="Redo project edit" aria-label="Redo project edit"><HeaderIcon name="redo" /></button></div><span className="cf-current-file" title={file?.name}>{file?.name}</span><button type="button" className="cf-new" disabled={!!busy} onClick={browseVideo}>+ New video</button></div>}
-      <input ref={newInput} type="file" accept="video/*" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; selectVideo(f); }} />
+      {editorVisible && <div className="cf-editor-nav"><button type="button" className="cf-back" disabled={!!busy} onClick={leaveProject}>← Home</button><button type="button" className="cf-reset" disabled={!!busy} onClick={resetEditing}>Reset</button><div className="cf-mobile-global" role="group" aria-label="Project history"><button type="button" className="ib" disabled={!hist.past.length} onClick={undo} title="Undo project edit" aria-label="Undo project edit"><HeaderIcon name="undo" /></button><button type="button" className="ib" disabled={!hist.future.length} onClick={redo} title="Redo project edit" aria-label="Redo project edit"><HeaderIcon name="redo" /></button></div><span className="cf-current-file" title={file?.name}>{file?.name}</span><button type="button" className="cf-new" disabled={!!busy} onClick={browseVideo}>+ New video</button></div>}
+      <input ref={newInput} type="file" accept="video/*" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; const choice = homePick.current; homePick.current = null; selectVideo(f, choice); }} />
     </header>
   );
   const cachedExport = exportResult && exportResult.file === file && exportResult.signature === exportSignature ? exportResult : (projectId && savedExport?.projectId === projectId && savedExport.signature === exportSignature ? savedExport : null);
@@ -944,6 +1005,12 @@ export default function CaptionFrogStudio() {
   );
 
   // ---------------- landing ----------------
+  if (restoring) return (
+    <>
+      {header}
+      <div className="cf-import-overlay" role="status" aria-live="polite"><div className="cf-import-card"><span className="cf-spinner" aria-hidden="true" /><h2>Restoring your project</h2><div className="cf-loading-track"><i /></div><p>{busy || 'Opening your editor…'}</p><small>Your video and edits are saved on this device.</small></div></div>
+    </>
+  );
   if (!editorVisible) return (
     <>
       {header}
@@ -957,7 +1024,7 @@ export default function CaptionFrogStudio() {
             <p>Generate automatic video subtitles in Hindi, English and Hinglish. Edit every word, add animated captions and export MP4 or SRT for Instagram Reels and YouTube Shorts. Every word matters.</p>
             <div className="cf-tags"><span>Hindi + Hinglish</span><span>Word-level motion</span><span>Free editor</span></div>
             {busy && <p role="status">{busy}</p>}{storageNote && <p role="alert">{storageNote}</p>}
-            <div className="drop" onClick={browseVideo} aria-busy={!!importName} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); selectVideo(e.dataTransfer.files[0]); }}>
+            <div className="drop" ref={dropRef} onClick={browseVideo} aria-busy={!!importName} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); selectVideo(e.dataTransfer.files[0]); }}>
               <span className="upload-icon" aria-hidden="true">↑</span><b>Drop a video here</b><div className="mute">Drag and drop your video, or browse your files.</div><button type="button" className="upload-cta" disabled={!!busy} onClick={e => { e.stopPropagation(); browseVideo(); }}>+ Upload a video <span aria-hidden="true">↗</span></button>
             </div>
             <details className="cf-upload-guide"><summary>Having trouble uploading? <span>Permission &amp; file help</span></summary><div><p><b>Android:</b> Settings → Apps → your browser → Permissions. Allow Photos and videos or Files if listed.</p><p><b>iPhone:</b> Use Browse or Photos in the file picker. Check browser access in Settings if available.</p><p>Open in Chrome or Safari if an in-app browser blocks selection. Existing videos do not require camera or microphone access.</p><button type="button" className="btn ghost sm" disabled={!!busy} onClick={browseVideo}>Try upload again</button></div></details>
@@ -974,19 +1041,19 @@ export default function CaptionFrogStudio() {
         <div className="cf-stats" aria-label="Caption studio features">{[[STYLES.length, 'Caption presets', 'Ready-to-edit looks', '✦'], [Object.keys(FONTS).length, 'Font families', 'Expressive typography', 'Aa'], [ANIMS.length - 1, 'Motion effects', 'Bring words to life', '↗'], [STYLE_GROUPS.length, 'Style categories', 'Find your signature', '▦']].map(([count, label, detail, icon], i) => <article key={label} className="cf-stat-card" style={{ animationDelay: `${i * 90}ms` }}><span className="cf-stat-icon" aria-hidden="true">{icon}</span><strong>{count}</strong><span className="cf-stat-label">{label}</span><small>{detail}</small></article>)}</div>
         <section className="cf-library"><span className="cf-kicker">PREMIUM LOOKS · FREE</span><h2>Animated video caption styles.</h2><p>Pick a category to preview. Apply any look from the Style tab after uploading your video.</p>
           <CategoryRow className="style-filters" role="group" aria-label="Premium style categories">{STYLE_GROUPS.map(([id, label]) => <button type="button" key={id} aria-pressed={homeCat === id} className={'tab' + (homeCat === id ? ' on' : '')} onClick={() => { setHomeCat(id); setHomeLimit(48); }}>{label}</button>)}</CategoryRow>
-          <div className="cf-library-grid">{STYLES.filter(s => matchesStyleGroup(s, homeCat)).slice(0, homeLimit).map(s => <article key={s.id}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1, textTransform: s.upper ? 'uppercase' : 'none' }}><MotionSample s={s} hindi={homeCat === 'hindi'} /></div><div className="cf-library-label"><strong>{s.name}</strong></div></article>)}</div>
+          <div className="cf-library-grid">{STYLES.filter(s => matchesStyleGroup(s, homeCat)).slice(0, homeLimit).map(s => <article key={s.id} className="cf-pick" {...homePickProps({ kind: 'style', style: s, label: s.name })}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1, textTransform: s.upper ? 'uppercase' : 'none' }}><MotionSample s={s} hindi={homeCat === 'hindi'} /></div><div className="cf-library-label"><strong>{s.name}</strong></div></article>)}</div>
           {(() => { const total = STYLES.filter(s => matchesStyleGroup(s, homeCat)).length; return <div className="cf-home-more"><span>Showing {Math.min(homeLimit, total)} of {total} styles. Every one is also in the editor.</span>{total > homeLimit && <button type="button" className="btn ghost sm" onClick={() => setHomeLimit(n => n + 48)}>Show more styles ({total - homeLimit} left)</button>}</div>; })()}</section>
         <section className="local-projects"><div className="cf-section-head"><div><span className="cf-kicker">YOUR WORKSPACE</span><h2>My Projects</h2></div><span className="cf-count">{projects.length} saved</span></div><p className="mute">Up to 5 recent projects are saved on this device. Older videos and exports are removed automatically; caption cache is retained. Large videos may remain session-only.</p>{!projects.length && <div className="cf-empty"><span aria-hidden="true">▱</span><strong>Your next great video starts here.</strong><p>Choose a video above to create your first project.</p></div>}<div className="cf-project-grid">{[...projects].sort((a, b) => b.updated - a.updated).map(p => <div className="local-project" key={p.id}><span className="project-symbol" aria-hidden="true">▣</span><div className="project-info"><strong title={p.name}>{p.name}</strong><small>{(p.size / 1048576).toFixed(1)} MB · {p.hist?.cur?.length || 0} captions</small><small>{p.updated ? new Date(p.updated).toLocaleString() : ""}</small><details><summary>Project ID</summary><code className="project-id">{p.id}</code></details></div><button className="btn sm" disabled={!!busy} onClick={() => resume(p.id)}>Continue</button><button className="btn ghost sm" disabled={!!busy} onClick={() => removeProject(p.id)}>Delete</button></div>)}</div></section>
         <section className="cf-fonts" aria-labelledby="cf-fonts-title"><span className="cf-kicker">TYPOGRAPHY LIBRARY</span><h2 id="cf-fonts-title">{Object.keys(FONTS).length} caption fonts, free to use.</h2><p>Serif, script, condensed, rounded, retro and Hindi fonts for every mood. Every font works in the editor and in the exported video.</p>
           <div className="style-filters" role="group" aria-label="Font type">{[['all', 'All fonts'], ['latin', 'English'], ['hindi', 'Hindi'], ['mix', 'Hindi + Hinglish mix']].map(([id, label]) => <button type="button" key={id} aria-pressed={fontKind === id} className={'tab' + (fontKind === id ? ' on' : '')} onClick={() => setFontKind(id)}>{label} ({Object.values(FONTS).filter(f => id === 'all' || (id === 'latin' ? !f.dev : f.dev)).length})</button>)}</div>
-          <div className="cf-font-wall">{Object.entries(FONTS).filter(([, f]) => fontKind === 'all' || (fontKind === 'latin' ? !f.dev : f.dev)).map(([name, f], i) => { const hues = ['#FFD166', '#FF7A59', '#7CFF6B', '#77E8FF', '#F6A8C8', '#C4B5FD', '#FFFFFF', '#FF4D6D', '#FFB020', '#5CF2B0']; const c = hues[i % hues.length]; const hi = f.dev && fontKind === 'hindi'; const mx = f.dev && fontKind !== 'hindi' && fontKind !== 'latin'; return <article key={name} style={{ '--fc': c }}><div className="cf-font-sample" style={{ fontFamily: `"${name}", sans-serif`, fontWeight: f.w }}>{hi || mx ? '\u0905\u092a\u0928\u0940 ' : 'Every '}<b>{hi ? '\u0915\u0939\u093e\u0928\u0940' : mx ? 'Story' : 'word'}</b></div><small>{name}</small>{f.dev && <span className="cf-font-tag">{mx ? 'Hindi + Hinglish' : 'Hindi'}</span>}</article>; })}</div>
+          <div className="cf-font-wall">{Object.entries(FONTS).filter(([, f]) => fontKind === 'all' || (fontKind === 'latin' ? !f.dev : f.dev)).map(([name, f], i) => { const hues = ['#FFD166', '#FF7A59', '#7CFF6B', '#77E8FF', '#F6A8C8', '#C4B5FD', '#FFFFFF', '#FF4D6D', '#FFB020', '#5CF2B0']; const c = hues[i % hues.length]; const hi = f.dev && fontKind === 'hindi'; const mx = f.dev && fontKind !== 'hindi' && fontKind !== 'latin'; return <article key={name} className="cf-pick" style={{ '--fc': c }} {...homePickProps({ kind: 'font', font: name, label: name })}><div className="cf-font-sample" style={{ fontFamily: `"${name}", sans-serif`, fontWeight: f.w }}>{hi || mx ? '\u0905\u092a\u0928\u0940 ' : 'Every '}<b>{hi ? '\u0915\u0939\u093e\u0928\u0940' : mx ? 'Story' : 'word'}</b></div><small>{name}</small>{f.dev && <span className="cf-font-tag">{mx ? 'Hindi + Hinglish' : 'Hindi'}</span>}</article>; })}</div>
         </section>
-        <section className="cf-library"><span className="cf-kicker">THE CAPTION COLLECTION</span><h2>Find your signature style.</h2><p>Explore {STYLES.length} editable presets across {STYLE_GROUPS.length} collections. Categories can overlap.</p><div className="cf-library-grid">{STYLE_GROUPS.map(([id, label]) => { const list = STYLES.filter(s => matchesStyleGroup(s, id)); const s = list.find(s => s.group === id) || list[0]; return <article key={id}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1 }}><MotionSample s={s} hindi={id === 'hindi'} period /></div><div className="cf-library-label"><strong>{label}</strong><span>{list.length} styles</span></div></article>; })}</div></section>
+        <section className="cf-library"><span className="cf-kicker">THE CAPTION COLLECTION</span><h2>Find your signature style.</h2><p>Explore {STYLES.length} editable presets across {STYLE_GROUPS.length} collections. Categories can overlap.</p><div className="cf-library-grid">{STYLE_GROUPS.map(([id, label]) => { const list = STYLES.filter(s => matchesStyleGroup(s, id)); const s = list.find(s => s.group === id) || list[0]; return <article key={id} className="cf-pick" {...homePickProps({ kind: 'style', style: s, label: s.name })}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1 }}><MotionSample s={s} hindi={id === 'hindi'} period /></div><div className="cf-library-label"><strong>{label}</strong><span>{list.length} styles</span></div></article>; })}</div></section>
         <section className="cf-workflow"><span className="cf-kicker">FROM VIDEO TO READY-TO-SHARE</span><h2>How to add captions to a video.</h2><div>{[['01', 'Upload', 'Choose a video from your device.'], ['02', 'Create', 'Generate, translate and customize captions.'], ['03', 'Export', 'Download MP4 or SRT, with four social frame options.']].map(([n, t, d]) => <article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div><button type="button" className="upload-cta" disabled={!!busy} onClick={e => { e.stopPropagation(); browseVideo(); }}>Start creating →</button></section>
         <section className="cf-benefits"><span className="cf-kicker">MORE THAN AUTO CAPTIONS</span><h2>Why choose CaptionFrog?</h2><p>CaptionFrog is a free online video caption editor for creators. Customize subtitle timing, translate captions and prepare videos for social media.</p><div className="cf-benefit-grid">{[['01', 'Make every word yours', 'Edit individual words, timing, colours, outlines and motion.'], ['02', 'Speak your audience’s language', 'Generate original, Hinglish and translated captions.'], ['03', 'Create once, share anywhere', 'Export MP4 or SRT and choose a frame for your platform.'], ['04', 'Pick up where you left off', 'Resume locally saved projects on the same browser and device.'], ['05', 'Find your signature look', 'Choose from expressive typography, animated presets and dedicated Hindi caption styles.'], ['06', 'Free to create', 'Use the free editor and optionally support its development.']].map(([n, t, d]) => <article key={n}><div className="cf-benefit-icon" aria-hidden="true">{["✦", "文", "↗", "▣", "Aa", "♡"][Number(n) - 1]}</div><span className="cf-benefit-number">{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div></section>
         <DonateCard />
       </main>
-      {dialogs}{confirmation}{success && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
+      {dialogs}{confirmation}{homeChoice && <UploadPrompt choice={homeChoice} onCancel={() => setHomeChoice(null)} onUpload={() => { const c = homeChoice; openPicker(c); setHomeChoice(null); }} />}{success && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
     </>
   );
 
