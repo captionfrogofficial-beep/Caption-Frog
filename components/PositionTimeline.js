@@ -73,7 +73,7 @@ export default function PositionTimeline({ st, pos, setPos, t, duration, disable
                 </details>
                 <div className="cf-word-save-actions cf-sticky-actions">
                     {(msg || ok) && <p className="cf-done" role="status">{msg || `✓ ${ok}`}</p>}
-                    <button type="button" className="btn ghost sm" onClick={clearForm}>Clear</button>
+                    <button type="button" className="btn ghost sm" onClick={async () => { if (!(touched.length || usePos || editing !== null) || await ask('Clear the style options and position you set here? Nothing has been applied yet.', 'Clear')) clearForm(); }}>Clear</button>
                     <button type="button" className="btn sm" disabled={!valid} onClick={apply}>{editing !== null ? 'Save changes' : count ? `Apply to ${count} word${count === 1 ? '' : 's'}` : 'Apply'}</button>
                 </div>
             </div>
