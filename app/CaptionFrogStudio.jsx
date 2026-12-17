@@ -15,6 +15,7 @@ import ColorField from '../components/ColorField';
 import CaptionStylePreview from '../components/CaptionStylePreview';
 import useProgressive from '../components/useProgressive';
 import UploadPrompt from '../components/UploadPrompt';
+import StyleCategoryModal from '../components/StyleCategoryModal';
 import Timeline from '../components/Timeline';
 import { DonateCard, DonateModal } from '../components/Donate';
 
@@ -71,12 +72,16 @@ function smoothScrollTo(el, duration = 520) {
   cancelAnimationFrame(smoothFrame);
   if (Math.abs(to - from) < 2) return;
   const prev = sc.style.scrollBehavior; sc.style.scrollBehavior = 'auto';
+  // Long lists load in batches; while we jump, they wait. The target is measured again every frame so the jump always ends on the section.
+  window.__cfJumping = true;
+  const target = () => Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, sc.scrollTop + el.getBoundingClientRect().top - (sc === root ? 0 : sc.getBoundingClientRect().top) - margin));
   let t0 = 0;
   const step = (now) => {
     t0 ||= now;
     const p = Math.min(1, (now - t0) / duration);
-    sc.scrollTop = from + (to - from) * (p < .5 ? 4 * p * p * p : 1 - ((-2 * p + 2) ** 3) / 2);
-    if (p < 1) smoothFrame = requestAnimationFrame(step); else sc.style.scrollBehavior = prev;
+    sc.scrollTop = from + (target() - from) * (p < .5 ? 4 * p * p * p : 1 - ((-2 * p + 2) ** 3) / 2);
+    if (p < 1) smoothFrame = requestAnimationFrame(step);
+    else { sc.style.scrollBehavior = prev; window.__cfJumping = false; window.dispatchEvent(new Event('cf-jump-end')); }
   };
   smoothFrame = requestAnimationFrame(step);
 }
@@ -225,8 +230,8 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const pushedEditor = useRef(false);
   const homePick = useRef(null);
   const [homeChoice, setHomeChoice] = useState(null);
+  const [catModal, setCatModal] = useState(null);
   const [uploadBar, setUploadBar] = useState(false);
-  const dropRef = useRef(null);
   const [importName, setImportName] = useState('');
   const newInput = useRef(null);
   const [uploadHelp, setUploadHelp] = useState('');
@@ -306,6 +311,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   }, []);
   const [styleGroup, setStyleGroup] = useState('all');
   const [styleSearch, setStyleSearch] = useState('');
+  const [fontSearch, setFontSearch] = useState('');
   const styleList = useMemo(() => { const q = styleSearch.toLowerCase(); return STYLES.filter(s => matchesStyleGroup(s, styleGroup) && `${s.name} ${s.font}`.toLowerCase().includes(q)); }, [styleGroup, styleSearch]);
   const [styleCount, styleMore] = useProgressive(styleList.length, styleGroup + '|' + styleSearch, 24, 18);
   const [homeCat, setHomeCat] = useState('highlight');
@@ -589,8 +595,9 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     if (initialView !== 'editor' || restoreStarted.current) return;
     restoreStarted.current = true;
     (async () => {
+      let hadSession = false; try { hadSession = !!window.localStorage.getItem(ACTIVE_KEY); } catch { /* storage blocked */ }
       const ok = await restoreActive();
-      if (!ok) { window.history.replaceState(null, '', '/'); setHomeView(true); setStorageNote('Your last editing session could not be restored. Upload the video again or open it from My Projects.'); }
+      if (!ok) { window.history.replaceState(null, '', '/'); setHomeView(true); if (hadSession) setStorageNote('Your last editing session could not be restored. Upload the video again or open it from My Projects.'); }
       setRestoring(false);
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -608,15 +615,15 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     window.addEventListener('popstate', navigate);
     return () => window.removeEventListener('popstate', navigate);
   }, [homeView]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Home: show a compact Upload button in the sticky header whenever the main upload box is out of view (phones and tablets).
+  // Home: once the page is scrolled, a slim Upload bar slides in under the sticky header (every screen size). It never changes the header layout.
   useEffect(() => {
     if (editorVisible || restoring) { setUploadBar(false); return undefined; }
     let raf = 0;
-    const check = () => { raf = 0; const el = dropRef.current; if (!el) return; const r = el.getBoundingClientRect(); setUploadBar(r.bottom < 64 || r.top > window.innerHeight); };
+    const check = () => { raf = 0; const y = window.scrollY; setUploadBar(v => (v ? y > 40 : y > 80)); };
     const queue = () => { if (!raf) raf = requestAnimationFrame(check); };
     check();
-    window.addEventListener('scroll', queue, { passive: true }); window.addEventListener('resize', queue);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', queue); window.removeEventListener('resize', queue); };
+    window.addEventListener('scroll', queue, { passive: true });
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', queue); };
   }, [editorVisible, restoring]);
   const saveBeforeSwitch = async () => {
     if (!file) return true;
@@ -625,13 +632,14 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     return ask('This project could not be saved locally. Replace it anyway?', 'Replace project');
   };
   const openProject = async (f, id, previous, choice) => {
+    // A style or font picked on the Home screen becomes the starting look and caption language for a new project (saved edits of an old project are kept).
+    const fresh = !previous || !previous.hist?.cur?.length;
     setDownloadedExport(null); setSavedExport(null); setExportResult(null); setExportError(''); setExportOpen(false); setFile(f); setUrl(URL.createObjectURL(f));
-    setWordPopup(false); setStylePopup(false); setProjectId(id); memoryCache.current = {}; setLang(previous?.lang || 'original'); setCaptionLang(previous?.captionLang || 'original');
+    setWordPopup(false); setStylePopup(false); setProjectId(id); memoryCache.current = {}; setLang(fresh && choice?.lang ? choice.lang : previous?.lang || 'original'); setCaptionLang(previous?.captionLang || 'original');
     last.current = { g: '', t: 0 };
     const old = previous?.hist || { past: [], cur: [], future: [] };
-    // A style or font picked on the Home screen becomes the starting look for a new project (saved edits of an old project are kept).
-    const fresh = !previous || !previous.hist?.cur?.length;
-    const picked = fresh && choice ? (choice.kind === 'font' ? { ...STYLES[0], font: choice.font } : choice.style) : null;
+    // A font card shows white text with one highlighted word, so the new project starts with exactly those colours.
+    const picked = fresh && choice ? (choice.kind === 'font' ? { ...STYLES[0], font: choice.font, c1: '#FFFFFF', c2: choice.color || STYLES[0].c2 } : choice.style) : null;
     const style = picked || previous?.st || STYLES[0];
     try { if (id && mediaSaved.current) window.localStorage.setItem(ACTIVE_KEY, id); else window.localStorage.removeItem(ACTIVE_KEY); } catch { /* storage blocked */ }
     setHist({ ...old, style, pastStyles: old.pastStyles?.length === old.past.length ? old.pastStyles : old.past.map(() => style), futureStyles: old.futureStyles?.length === old.future.length ? old.futureStyles : old.future.map(() => style) });
@@ -654,6 +662,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   };
   const browseVideo = () => openPicker(null);
   const chooseHome = choice => { if (busy || operation.current || exportLock.current) return; setHomeChoice(choice); };
+  const catPickProps = cat => ({ role: 'button', tabIndex: 0, 'aria-haspopup': 'dialog', 'aria-label': `Browse ${cat.label} styles`, onClick: () => { if (busy || operation.current || exportLock.current) return; setCatModal(cat); }, onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (busy || operation.current || exportLock.current) return; setCatModal(cat); } } });
   const homePickProps = choice => ({ role: 'button', tabIndex: 0, 'aria-label': `Use ${choice.label}`, onClick: () => chooseHome(choice), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseHome(choice); } } });
   const selectVideo = async (f, choice) => {
     if (!f || busy || operation.current || exportLock.current) return;
@@ -941,7 +950,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
       <span className="brand"><i className="logo" />CaptionFrog</span>
       {editorVisible && <div className="nav-preview-controls"><select className="nav-frame" aria-label="Video frame" title="Video frame" value={frameId} onChange={e => setFrameId(e.target.value)}>{FRAMES.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select><button className="btn ghost sm" title={largePreview ? "Compact preview" : "Large preview"} aria-label={largePreview ? "Compact preview" : "Large preview"} aria-pressed={largePreview} onClick={() => setLargePreview(v => !v)}><HeaderIcon name={largePreview ? "minimize" : "expand"} /></button><button className="btn ghost sm mobile-preview-toggle" title={previewHidden ? "Show video" : "Hide video"} aria-label={previewHidden ? "Show video" : "Hide video"} aria-expanded={!previewHidden} onClick={() => setPreviewHidden(v => !v)}><HeaderIcon name={previewHidden ? "eye" : "eyeOff"} /></button></div>}
       <div className="row tight top-actions">
-        {!editorVisible && uploadBar && <button type="button" className="btn sm header-upload" disabled={!!busy} onClick={browseVideo}>+ Upload video</button>}<ThemeToggle />{!editorVisible && <a className="btn ghost sm header-features" href="/features">Features</a>}<button className="btn ghost sm feedback-trigger" onClick={() => { openFeedback(editorVisible ? 'editor' : 'home'); }}>Feedback</button>
+        <ThemeToggle />{!editorVisible && <a className="btn ghost sm" href="/features">Features</a>}<button className="btn ghost sm feedback-trigger" onClick={() => { openFeedback(editorVisible ? 'editor' : 'home'); }}>Feedback</button>
         {editorVisible && <>
 
 
@@ -969,6 +978,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         </div>}
       </div>
       {editorVisible && <div className="cf-editor-nav"><button type="button" className="cf-back" disabled={!!busy} onClick={leaveProject}>← Home</button><button type="button" className="cf-reset" disabled={!!busy} onClick={resetEditing}>Reset</button><div className="cf-mobile-global" role="group" aria-label="Project history"><button type="button" className="ib" disabled={!hist.past.length} onClick={undo} title="Undo project edit" aria-label="Undo project edit"><HeaderIcon name="undo" /></button><button type="button" className="ib" disabled={!hist.future.length} onClick={redo} title="Redo project edit" aria-label="Redo project edit"><HeaderIcon name="redo" /></button></div><span className="cf-current-file" title={file?.name}>{file?.name}</span><button type="button" className="cf-new" disabled={!!busy} onClick={browseVideo}>+ New video</button></div>}
+      {!editorVisible && <div className="cf-upload-bar" aria-hidden={!uploadBar}><button type="button" className="cf-upload-bar-btn" tabIndex={uploadBar ? 0 : -1} disabled={!!busy} onClick={browseVideo}>+ Upload video</button></div>}
       <input ref={newInput} type="file" accept="video/*" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; const choice = homePick.current; homePick.current = null; selectVideo(f, choice); }} />
     </header>
   );
@@ -1024,7 +1034,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
             <p>Generate automatic video subtitles in Hindi, English and Hinglish. Edit every word, add animated captions and export MP4 or SRT for Instagram Reels and YouTube Shorts. Every word matters.</p>
             <div className="cf-tags"><span>Hindi + Hinglish</span><span>Word-level motion</span><span>Free editor</span></div>
             {busy && <p role="status">{busy}</p>}{storageNote && <p role="alert">{storageNote}</p>}
-            <div className="drop" ref={dropRef} onClick={browseVideo} aria-busy={!!importName} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); selectVideo(e.dataTransfer.files[0]); }}>
+            <div className="drop" onClick={browseVideo} aria-busy={!!importName} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); selectVideo(e.dataTransfer.files[0]); }}>
               <span className="upload-icon" aria-hidden="true">↑</span><b>Drop a video here</b><div className="mute">Drag and drop your video, or browse your files.</div><button type="button" className="upload-cta" disabled={!!busy} onClick={e => { e.stopPropagation(); browseVideo(); }}>+ Upload a video <span aria-hidden="true">↗</span></button>
             </div>
             <details className="cf-upload-guide"><summary>Having trouble uploading? <span>Permission &amp; file help</span></summary><div><p><b>Android:</b> Settings → Apps → your browser → Permissions. Allow Photos and videos or Files if listed.</p><p><b>iPhone:</b> Use Browse or Photos in the file picker. Check browser access in Settings if available.</p><p>Open in Chrome or Safari if an in-app browser blocks selection. Existing videos do not require camera or microphone access.</p><button type="button" className="btn ghost sm" disabled={!!busy} onClick={browseVideo}>Try upload again</button></div></details>
@@ -1041,19 +1051,19 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         <div className="cf-stats" aria-label="Caption studio features">{[[STYLES.length, 'Caption presets', 'Ready-to-edit looks', '✦'], [Object.keys(FONTS).length, 'Font families', 'Expressive typography', 'Aa'], [ANIMS.length - 1, 'Motion effects', 'Bring words to life', '↗'], [STYLE_GROUPS.length, 'Style categories', 'Find your signature', '▦']].map(([count, label, detail, icon], i) => <article key={label} className="cf-stat-card" style={{ animationDelay: `${i * 90}ms` }}><span className="cf-stat-icon" aria-hidden="true">{icon}</span><strong>{count}</strong><span className="cf-stat-label">{label}</span><small>{detail}</small></article>)}</div>
         <section className="cf-library"><span className="cf-kicker">PREMIUM LOOKS · FREE</span><h2>Animated video caption styles.</h2><p>Pick a category to preview. Apply any look from the Style tab after uploading your video.</p>
           <CategoryRow className="style-filters" role="group" aria-label="Premium style categories">{STYLE_GROUPS.map(([id, label]) => <button type="button" key={id} aria-pressed={homeCat === id} className={'tab' + (homeCat === id ? ' on' : '')} onClick={() => { setHomeCat(id); setHomeLimit(48); }}>{label}</button>)}</CategoryRow>
-          <div className="cf-library-grid">{STYLES.filter(s => matchesStyleGroup(s, homeCat)).slice(0, homeLimit).map(s => <article key={s.id} className="cf-pick" {...homePickProps({ kind: 'style', style: s, label: s.name })}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1, textTransform: s.upper ? 'uppercase' : 'none' }}><MotionSample s={s} hindi={homeCat === 'hindi'} /></div><div className="cf-library-label"><strong>{s.name}</strong></div></article>)}</div>
+          <div className="cf-library-grid">{STYLES.filter(s => matchesStyleGroup(s, homeCat)).slice(0, homeLimit).map(s => <article key={s.id} className="cf-pick" {...homePickProps({ kind: 'style', style: s, label: s.name, lang: homeCat === 'hindi' ? 'hi' : 'hinglish' })}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1, textTransform: s.upper ? 'uppercase' : 'none' }}><MotionSample s={s} hindi={homeCat === 'hindi'} /></div><div className="cf-library-label"><strong>{s.name}</strong></div></article>)}</div>
           {(() => { const total = STYLES.filter(s => matchesStyleGroup(s, homeCat)).length; return <div className="cf-home-more"><span>Showing {Math.min(homeLimit, total)} of {total} styles. Every one is also in the editor.</span>{total > homeLimit && <button type="button" className="btn ghost sm" onClick={() => setHomeLimit(n => n + 48)}>Show more styles ({total - homeLimit} left)</button>}</div>; })()}</section>
         <section className="local-projects"><div className="cf-section-head"><div><span className="cf-kicker">YOUR WORKSPACE</span><h2>My Projects</h2></div><span className="cf-count">{projects.length} saved</span></div><p className="mute">Up to 5 recent projects are saved on this device. Older videos and exports are removed automatically; caption cache is retained. Large videos may remain session-only.</p>{!projects.length && <div className="cf-empty"><span aria-hidden="true">▱</span><strong>Your next great video starts here.</strong><p>Choose a video above to create your first project.</p></div>}<div className="cf-project-grid">{[...projects].sort((a, b) => b.updated - a.updated).map(p => <div className="local-project" key={p.id}><span className="project-symbol" aria-hidden="true">▣</span><div className="project-info"><strong title={p.name}>{p.name}</strong><small>{(p.size / 1048576).toFixed(1)} MB · {p.hist?.cur?.length || 0} captions</small><small>{p.updated ? new Date(p.updated).toLocaleString() : ""}</small><details><summary>Project ID</summary><code className="project-id">{p.id}</code></details></div><button className="btn sm" disabled={!!busy} onClick={() => resume(p.id)}>Continue</button><button className="btn ghost sm" disabled={!!busy} onClick={() => removeProject(p.id)}>Delete</button></div>)}</div></section>
         <section className="cf-fonts" aria-labelledby="cf-fonts-title"><span className="cf-kicker">TYPOGRAPHY LIBRARY</span><h2 id="cf-fonts-title">{Object.keys(FONTS).length} caption fonts, free to use.</h2><p>Serif, script, condensed, rounded, retro and Hindi fonts for every mood. Every font works in the editor and in the exported video.</p>
           <div className="style-filters" role="group" aria-label="Font type">{[['all', 'All fonts'], ['latin', 'English'], ['hindi', 'Hindi'], ['mix', 'Hindi + Hinglish mix']].map(([id, label]) => <button type="button" key={id} aria-pressed={fontKind === id} className={'tab' + (fontKind === id ? ' on' : '')} onClick={() => setFontKind(id)}>{label} ({Object.values(FONTS).filter(f => id === 'all' || (id === 'latin' ? !f.dev : f.dev)).length})</button>)}</div>
-          <div className="cf-font-wall">{Object.entries(FONTS).filter(([, f]) => fontKind === 'all' || (fontKind === 'latin' ? !f.dev : f.dev)).map(([name, f], i) => { const hues = ['#FFD166', '#FF7A59', '#7CFF6B', '#77E8FF', '#F6A8C8', '#C4B5FD', '#FFFFFF', '#FF4D6D', '#FFB020', '#5CF2B0']; const c = hues[i % hues.length]; const hi = f.dev && fontKind === 'hindi'; const mx = f.dev && fontKind !== 'hindi' && fontKind !== 'latin'; return <article key={name} className="cf-pick" style={{ '--fc': c }} {...homePickProps({ kind: 'font', font: name, label: name })}><div className="cf-font-sample" style={{ fontFamily: `"${name}", sans-serif`, fontWeight: f.w }}>{hi || mx ? '\u0905\u092a\u0928\u0940 ' : 'Every '}<b>{hi ? '\u0915\u0939\u093e\u0928\u0940' : mx ? 'Story' : 'word'}</b></div><small>{name}</small>{f.dev && <span className="cf-font-tag">{mx ? 'Hindi + Hinglish' : 'Hindi'}</span>}</article>; })}</div>
+          <div className="cf-font-wall">{Object.entries(FONTS).filter(([, f]) => fontKind === 'all' || (fontKind === 'latin' ? !f.dev : f.dev)).map(([name, f], i) => { const hues = ['#FFD166', '#FF7A59', '#7CFF6B', '#77E8FF', '#F6A8C8', '#C4B5FD', '#FFFFFF', '#FF4D6D', '#FFB020', '#5CF2B0']; const c = hues[i % hues.length]; const hi = f.dev && fontKind === 'hindi'; const mx = f.dev && fontKind !== 'hindi' && fontKind !== 'latin'; return <article key={name} className="cf-pick" style={{ '--fc': c }} {...homePickProps({ kind: 'font', font: name, label: name, color: c, lang: hi ? 'hi' : 'hinglish' })}><div className="cf-font-sample" style={{ fontFamily: `"${name}", sans-serif`, fontWeight: f.w }}>{hi || mx ? '\u0905\u092a\u0928\u0940 ' : 'Every '}<b>{hi ? '\u0915\u0939\u093e\u0928\u0940' : mx ? 'Story' : 'word'}</b></div><small>{name}</small>{f.dev && <span className="cf-font-tag">{mx ? 'Hindi + Hinglish' : 'Hindi'}</span>}</article>; })}</div>
         </section>
-        <section className="cf-library"><span className="cf-kicker">THE CAPTION COLLECTION</span><h2>Find your signature style.</h2><p>Explore {STYLES.length} editable presets across {STYLE_GROUPS.length} collections. Categories can overlap.</p><div className="cf-library-grid">{STYLE_GROUPS.map(([id, label]) => { const list = STYLES.filter(s => matchesStyleGroup(s, id)); const s = list.find(s => s.group === id) || list[0]; return <article key={id} className="cf-pick" {...homePickProps({ kind: 'style', style: s, label: s.name })}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1 }}><MotionSample s={s} hindi={id === 'hindi'} period /></div><div className="cf-library-label"><strong>{label}</strong><span>{list.length} styles</span></div></article>; })}</div></section>
-        <section className="cf-workflow"><span className="cf-kicker">FROM VIDEO TO READY-TO-SHARE</span><h2>How to add captions to a video.</h2><div>{[['01', 'Upload', 'Choose a video from your device.'], ['02', 'Create', 'Generate, translate and customize captions.'], ['03', 'Export', 'Download MP4 or SRT, with four social frame options.']].map(([n, t, d]) => <article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div><button type="button" className="upload-cta" disabled={!!busy} onClick={e => { e.stopPropagation(); browseVideo(); }}>Start creating →</button></section>
+        <section className="cf-library"><span className="cf-kicker">THE CAPTION COLLECTION</span><h2>Find your signature style.</h2><p>Explore {STYLES.length} editable presets across {STYLE_GROUPS.length} collections. Tap a collection to see every style in it, pick your favourite, then upload your video. Categories can overlap.</p><div className="cf-library-grid">{STYLE_GROUPS.map(([id, label]) => { const list = STYLES.filter(s => matchesStyleGroup(s, id)); const s = list.find(s => s.group === id) || list[0]; return <article key={id} className="cf-pick" {...catPickProps({ id, label, list })}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1 }}><MotionSample s={s} hindi={id === 'hindi'} period /></div><div className="cf-library-label"><strong>{label}</strong><span>{list.length} styles · Browse</span></div></article>; })}</div></section>
+        <section className="cf-workflow"><span className="cf-kicker">FROM VIDEO TO READY-TO-SHARE</span><h2>How to add captions to a video.</h2><div>{[['01', 'Choose your look', 'Browse a caption collection or a font on this page, tap a style you love, then upload your video. It opens in the editor with that look already applied. Prefer to start from your video? Upload first and pick a style in the Style tab.'], ['02', 'Create and customize', 'Generate captions in Hindi, English or Hinglish, translate them, then fine-tune every word, timing, colour, font and motion.'], ['03', 'Export and share', 'Download an MP4 with captions burned in, or an SRT file. Pick a frame made for Reels, Shorts and other platforms.']].map(([n, t, d]) => <article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div><button type="button" className="upload-cta" disabled={!!busy} onClick={e => { e.stopPropagation(); browseVideo(); }}>Start creating →</button></section>
         <section className="cf-benefits"><span className="cf-kicker">MORE THAN AUTO CAPTIONS</span><h2>Why choose CaptionFrog?</h2><p>CaptionFrog is a free online video caption editor for creators. Customize subtitle timing, translate captions and prepare videos for social media.</p><div className="cf-benefit-grid">{[['01', 'Make every word yours', 'Edit individual words, timing, colours, outlines and motion.'], ['02', 'Speak your audience’s language', 'Generate original, Hinglish and translated captions.'], ['03', 'Create once, share anywhere', 'Export MP4 or SRT and choose a frame for your platform.'], ['04', 'Pick up where you left off', 'Resume locally saved projects on the same browser and device.'], ['05', 'Find your signature look', 'Choose from expressive typography, animated presets and dedicated Hindi caption styles.'], ['06', 'Free to create', 'Use the free editor and optionally support its development.']].map(([n, t, d]) => <article key={n}><div className="cf-benefit-icon" aria-hidden="true">{["✦", "文", "↗", "▣", "Aa", "♡"][Number(n) - 1]}</div><span className="cf-benefit-number">{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div></section>
         <DonateCard />
       </main>
-      {dialogs}{confirmation}{homeChoice && <UploadPrompt choice={homeChoice} onCancel={() => setHomeChoice(null)} onUpload={() => { const c = homeChoice; openPicker(c); setHomeChoice(null); }} />}{success && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
+      {dialogs}{confirmation}{catModal && <StyleCategoryModal category={{ id: catModal.id, label: catModal.label, styles: catModal.list, hindi: catModal.id === 'hindi' }} onClose={() => setCatModal(null)} onPick={st => { const cat = catModal; setCatModal(null); chooseHome({ kind: 'style', style: st, label: st.name, lang: cat.id === 'hindi' ? 'hi' : 'hinglish' }); }} />}{homeChoice && <UploadPrompt choice={homeChoice} onCancel={() => setHomeChoice(null)} onUpload={() => { const c = homeChoice; openPicker(c); setHomeChoice(null); }} />}{success && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
     </>
   );
 
@@ -1188,8 +1198,10 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
               {!styleList.length && <p className="mute">No styles match your search.</p>}
               <div id="style-fonts" className="lbl">Font {dev && <span>· Hindi uses a Devanagari-compatible font</span>}</div>
               <div className="cf-font-count">{Object.keys(FONTS).length} fonts · {Object.values(FONTS).filter(i => i.dev).length} with Hindi support</div>
+              <input id="font-search-field" type="search" className="capin font-search" aria-label="Search fonts" placeholder="Search fonts…" autoComplete="off" value={fontSearch} onChange={e => setFontSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setFontSearch(''); }} />
+              {!Object.keys(FONTS).some(f => f.toLowerCase().includes(fontSearch.trim().toLowerCase())) && <p className="mute">No fonts match “{fontSearch.trim()}”.</p>}
               <div className="font-picker" role="group" aria-label="Caption font">
-                {Object.entries(FONTS).map(([f, info]) => {
+                {Object.entries(FONTS).filter(([f]) => f.toLowerCase().includes(fontSearch.trim().toLowerCase())).map(([f, info]) => {
                   const unavailable = dev && !info.dev;
                   return <button type="button" key={f} disabled={unavailable} aria-pressed={fname === f} className={'font-choice ' + (fname === f ? 'on' : '')} onClick={() => upd('font', f)}>
                     <span className="font-demo" style={{ fontFamily: `"${f}", sans-serif`, fontWeight: info.w }}>{info.dev && dev ? 'नमस्ते' : 'Aa 123'}</span>
@@ -1212,11 +1224,11 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                 <input type="number" min="0" max="100" value={Math.round(pos.y)} onChange={(e) => setPos({ ...pos, y: +e.target.value })} />
                 <button className="btn ghost sm" onClick={async () => { if (await ask('Move the caption back to the default position (X 50%, Y 72%)? Position ranges in the style timeline are not changed.', 'Reset position')) setPos(p => ({ ...p, x: 50, y: 72 })); }}>Reset</button></div>
               <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => setStylePopup(true)}>Open style timeline</button><div className="lbl">Colours: text · highlight · outline{st.box ? ' · box' : ''}</div>
-              <div className="f">
-                <ColorField value={st.c1} onChange={(v) => upd('c1', v)} label="Text colour" />
-                <ColorField value={st.c2} onChange={(v) => upd('c2', v)} label="Highlight colour" />
-                <ColorField value={st.stroke} onChange={(v) => upd('stroke', v)} label="Outline colour" />
-                {st.box && <ColorField value={st.box} onChange={(v) => upd('box', v)} label="Box colour" />}
+              <div className="f cf-colors">
+                <ColorField showLabel value={st.c1} onChange={(v) => upd('c1', v)} label="Text colour" />
+                <ColorField showLabel value={st.c2} onChange={(v) => upd('c2', v)} label="Highlight colour" />
+                <ColorField showLabel value={st.stroke} onChange={(v) => upd('stroke', v)} label="Outline colour" />
+                {st.box && <ColorField showLabel value={st.box} onChange={(v) => upd('box', v)} label="Box colour" />}
               </div>
               <div className="chips">
                 <label className="chk">Text case <select value={st.textCase ?? (st.upper ? "upper" : "original")} onChange={e => upd("textCase", e.target.value)}><option value="original">Original</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label>
