@@ -15863,3 +15863,16 @@ dialog.cf-visual-dialog .cf-word-dialog-body {
     font-size: 16px;
   }
 }
+
+/* Lock the page for the entire modal stack, including nested native dialogs. */
+html:has(dialog[open], .modal [aria-modal='true']),
+body:has(dialog[open], .modal [aria-modal='true']) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+dialog[open],
+.modal,
+.modal .sheet,
+.cf-cat-scroll {
+  overscroll-behavior: contain;
+}

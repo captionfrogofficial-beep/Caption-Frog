@@ -634,6 +634,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const openProject = async (f, id, previous, choice) => {
     // A style or font picked on the Home screen becomes the starting look and caption language for a new project (saved edits of an old project are kept).
     const fresh = !previous || !previous.hist?.cur?.length;
+    setHomeChoice(null); setCatModal(null); setUploadHelp('');
     setDownloadedExport(null); setSavedExport(null); setExportResult(null); setExportError(''); setExportOpen(false); setFile(f); setUrl(URL.createObjectURL(f));
     setWordPopup(false); setStylePopup(false); setProjectId(id); memoryCache.current = {}; setLang(fresh && choice?.lang ? choice.lang : previous?.lang || 'original'); setCaptionLang(previous?.captionLang || 'original');
     last.current = { g: '', t: 0 };
@@ -651,6 +652,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const openPicker = (choice) => {
     if (busy || operation.current || exportLock.current) return;
     homePick.current = choice || null;
+    setUploadHelp('');
     try {
       const input = newInput.current;
       if (!input) throw new Error('File picker unavailable');
@@ -661,7 +663,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     }
   };
   const browseVideo = () => openPicker(null);
-  const chooseHome = choice => { if (busy || operation.current || exportLock.current) return; setHomeChoice(choice); };
+  const chooseHome = choice => { if (busy || operation.current || exportLock.current) return; setUploadHelp(''); setHomeChoice(choice); };
   const catPickProps = cat => ({ role: 'button', tabIndex: 0, 'aria-haspopup': 'dialog', 'aria-label': `Browse ${cat.label} styles`, onClick: () => { if (busy || operation.current || exportLock.current) return; setCatModal(cat); }, onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (busy || operation.current || exportLock.current) return; setCatModal(cat); } } });
   const homePickProps = choice => ({ role: 'button', tabIndex: 0, 'aria-label': `Use ${choice.label}`, onClick: () => chooseHome(choice), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseHome(choice); } } });
   const selectVideo = async (f, choice) => {
@@ -686,7 +688,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
       try { id = await fingerprint(f); } catch { setStorageNote('Duplicate check unavailable. You can still edit.'); }
       try { if (id) { previous = await getLocal('projects', id); setBusy('Saving video on this device…'); await saveRecentMedia(id, f); mediaSaved.current = true; } } catch { setStorageNote('Video could not be saved locally. Editing is still available.'); }
       await openProject(f, id, previous, choice);
-    } catch (e) { mediaSaved.current = false; setStorageNote('Could not open video: ' + friendlyError(e)); }
+    } catch (e) { mediaSaved.current = false; if (choice) setUploadHelp('Could not open video: ' + friendlyError(e)); else setStorageNote('Could not open video: ' + friendlyError(e)); }
     finally { operation.current = false; setBusy(''); setImportName(''); }
   };
   const resume = async id => {
@@ -992,7 +994,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   }, [exportOpen, exporting]);
   const dialogs = (
     <>
-      {uploadHelp && <div className="modal ux-modal" onClick={() => setUploadHelp('')}><div className="sheet" role="dialog" aria-modal="true" aria-label="Video upload help" onClick={e => e.stopPropagation()}><button type="button" className="x" aria-label="Close" onClick={() => setUploadHelp('')}>×</button><h3>Video upload help</h3><p>{uploadHelp}</p><p>Android: Open Settings → Apps → your browser → Permissions. If Photos and videos or Files is listed, allow access. Then return here.</p><p>iPhone: Open Settings → Apps → your browser. If Photos access is listed, allow access. You can also choose Browse in the file picker.</p><p>If using Instagram or another in-app browser, open this website in Chrome or Safari. Camera and microphone access are not needed for an existing video.</p><button type="button" className="btn wide" disabled={!!busy} onClick={browseVideo}>Try video upload again</button><button type="button" className="btn ghost wide" onClick={() => setUploadHelp('')}>Close</button></div></div>}
+      {uploadHelp && !homeChoice && <div className="modal ux-modal" onClick={() => setUploadHelp('')}><div className="sheet" role="dialog" aria-modal="true" aria-label="Video upload help" onClick={e => e.stopPropagation()}><button type="button" className="x" aria-label="Close" onClick={() => setUploadHelp('')}>×</button><h3>Video upload help</h3><p>{uploadHelp}</p><p>Android: Open Settings → Apps → your browser → Permissions. If Photos and videos or Files is listed, allow access. Then return here.</p><p>iPhone: Open Settings → Apps → your browser. If Photos access is listed, allow access. You can also choose Browse in the file picker.</p><p>If using Instagram or another in-app browser, open this website in Chrome or Safari. Camera and microphone access are not needed for an existing video.</p><button type="button" className="btn wide" disabled={!!busy} onClick={browseVideo}>Try video upload again</button><button type="button" className="btn ghost wide" onClick={() => setUploadHelp('')}>Close</button></div></div>}
 
       {exportOpen && <div className="modal export-modal">
         <div className="sheet export-sheet" role="dialog" aria-modal="true" aria-label="Export video" onClick={e => e.stopPropagation()}>
@@ -1063,7 +1065,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         <section className="cf-benefits"><span className="cf-kicker">MORE THAN AUTO CAPTIONS</span><h2>Why choose CaptionFrog?</h2><p>CaptionFrog is a free online video caption editor for creators. Customize subtitle timing, translate captions and prepare videos for social media.</p><div className="cf-benefit-grid">{[['01', 'Make every word yours', 'Edit individual words, timing, colours, outlines and motion.'], ['02', 'Speak your audience’s language', 'Generate original, Hinglish and translated captions.'], ['03', 'Create once, share anywhere', 'Export MP4 or SRT and choose a frame for your platform.'], ['04', 'Pick up where you left off', 'Resume locally saved projects on the same browser and device.'], ['05', 'Find your signature look', 'Choose from expressive typography, animated presets and dedicated Hindi caption styles.'], ['06', 'Free to create', 'Use the free editor and optionally support its development.']].map(([n, t, d]) => <article key={n}><div className="cf-benefit-icon" aria-hidden="true">{["✦", "文", "↗", "▣", "Aa", "♡"][Number(n) - 1]}</div><span className="cf-benefit-number">{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div></section>
         <DonateCard />
       </main>
-      {dialogs}{confirmation}{catModal && <StyleCategoryModal category={{ id: catModal.id, label: catModal.label, styles: catModal.list, hindi: catModal.id === 'hindi' }} onClose={() => setCatModal(null)} onPick={st => { const cat = catModal; setCatModal(null); chooseHome({ kind: 'style', style: st, label: st.name, lang: cat.id === 'hindi' ? 'hi' : 'hinglish' }); }} />}{homeChoice && <UploadPrompt choice={homeChoice} onCancel={() => setHomeChoice(null)} onUpload={() => { const c = homeChoice; openPicker(c); setHomeChoice(null); }} />}{success && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
+      {dialogs}{confirmation}{catModal && <StyleCategoryModal category={{ id: catModal.id, label: catModal.label, styles: catModal.list, hindi: catModal.id === 'hindi' }} onClose={() => setCatModal(null)} onPick={st => { const cat = catModal; chooseHome({ kind: 'style', style: st, label: st.name, lang: cat.id === 'hindi' ? 'hi' : 'hinglish' }); }} />}{homeChoice && <UploadPrompt choice={homeChoice} busy={busy} error={uploadHelp} onCancel={() => { homePick.current = null; setUploadHelp(''); setHomeChoice(null); }} onUpload={() => openPicker(homeChoice)} />}{success && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
     </>
   );
 
