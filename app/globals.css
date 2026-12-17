@@ -15876,3 +15876,87 @@ dialog[open],
 .cf-cat-scroll {
   overscroll-behavior: contain;
 }
+
+/* Search fields: comfortable touch targets without changing modal layout. */
+.cf-cat-body input.cf-cat-search,
+.app .style-body input.font-search {
+  min-height: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  scroll-margin-block: 12px;
+}
+@media (max-width: 900px) {
+  .cf-cat-body input.cf-cat-search,
+  .app .style-body input.font-search {
+    font-size: 16px;
+  }
+}
+
+/* Export-ready popup: donation first on every viewport. */
+.modal .sheet.cf-post-export.cf-video-ready {
+  width: min(94vw, 560px);
+  max-width: 560px;
+  max-height: min(88dvh, calc(100dvh - 24px));
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+.cf-video-ready .cf-post-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cf-video-ready .cf-post-grid > .donate {
+  grid-row: 1;
+  width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cf-video-ready .cf-post-grid .donate-qr {
+  flex: 0 0 112px;
+  width: 112px;
+  height: 112px;
+}
+.cf-video-ready .cf-post-grid .donate-body {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.cf-video-ready .cf-post-grid .donate-body .row {
+  flex-wrap: wrap;
+}
+
+/* Scoped editor interaction fixes. */
+.cf-visual-dialog :is(.sty, .font-choice, .motion-choice)[aria-pressed='true'] {
+  outline: 2px solid var(--accent, #22c55e);
+  outline-offset: -2px;
+}
+.cf-dialog-success {
+  z-index: 20;
+}
+.cf-previous-download {
+  width: auto;
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .cf-cat-dialog[open] {
+    position: fixed;
+    inset: auto;
+    top: calc(var(--cf-visible-top, 0px) + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    max-height: calc(var(--cf-visible-height, 100dvh) - 16px);
+  }
+  .cf-cat-body {
+    max-height: calc(var(--cf-visible-height, 100dvh) - 16px);
+  }
+  .cf-word-dialog
+    :is(input, textarea):not([type='range']):not([type='checkbox']):not(
+      [type='color']
+    ) {
+    scroll-margin-block: 80px;
+  }
+  .cf-compact-caption-actions .cf-previous-download {
+    white-space: normal;
+  }
+}

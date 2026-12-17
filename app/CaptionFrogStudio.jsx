@@ -59,29 +59,63 @@ function CategoryRow({ rowRef, children, ...props }) {
 
 // Smooth scrolling that works even when the device turns off native smooth scrolling (reduce motion / no animations).
 let smoothFrame = 0;
+let finishSmoothJump = null;
 function smoothScrollTo(el, duration = 520) {
   if (!el) return;
+  finishSmoothJump?.();
   const root = document.scrollingElement || document.documentElement;
-  let box = el.parentElement;
-  while (box && box !== document.body && box !== root) { const o = getComputedStyle(box).overflowY; if ((o === 'auto' || o === 'scroll') && box.scrollHeight > box.clientHeight + 1) break; box = box.parentElement; }
-  const sc = !box || box === document.body || box === root ? root : box;
+  const containers = [];
+  for (let box = el.parentElement; box && box !== document.body && box !== root; box = box.parentElement) {
+    const o = getComputedStyle(box).overflowY;
+    if ((o === 'auto' || o === 'scroll') && box.scrollHeight > box.clientHeight + 1) containers.push(box);
+  }
+  containers.push(root);
   const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-  const top = sc === root ? 0 : sc.getBoundingClientRect().top;
-  const from = sc.scrollTop;
-  const to = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, from + el.getBoundingClientRect().top - top - margin));
-  cancelAnimationFrame(smoothFrame);
-  if (Math.abs(to - from) < 2) return;
-  const prev = sc.style.scrollBehavior; sc.style.scrollBehavior = 'auto';
-  // Long lists load in batches; while we jump, they wait. The target is measured again every frame so the jump always ends on the section.
+  const clamp = (sc, y) => Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, y));
+  const top = sc => sc === root ? 0 : sc.getBoundingClientRect().top + sc.clientTop;
+  const states = containers.map(sc => ({ sc, from: sc.scrollTop, behavior: sc.style.scrollBehavior, anchor: sc.style.overflowAnchor }));
+  // Reveal the nested panel in the outer viewport before aligning its section.
+  const target = (sc, i) => {
+    const viewportTop = top(sc);
+    if (i === 0) {
+      const visibleTop = Math.max(viewportTop, 0);
+      return clamp(sc, sc.scrollTop + el.getBoundingClientRect().top - visibleTop - margin);
+    }
+    const r = containers[i - 1].getBoundingClientRect();
+    const heading = el.getBoundingClientRect();
+    if (r.top > viewportTop + margin && (heading.bottom > viewportTop + sc.clientHeight || r.top + margin + 48 > viewportTop + sc.clientHeight)) return clamp(sc, sc.scrollTop + r.top - viewportTop - margin);
+    if (heading.top < viewportTop + margin && r.top < viewportTop) return clamp(sc, sc.scrollTop + heading.top - viewportTop - margin);
+    if (heading.bottom > viewportTop + sc.clientHeight && r.top >= viewportTop) return clamp(sc, sc.scrollTop + Math.max(0, r.top - viewportTop));
+    return sc.scrollTop;
+  };
+  states.forEach(({ sc }) => { sc.style.scrollBehavior = 'auto'; sc.style.overflowAnchor = 'none'; });
   window.__cfJumping = true;
-  const target = () => Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, sc.scrollTop + el.getBoundingClientRect().top - (sc === root ? 0 : sc.getBoundingClientRect().top) - margin));
-  let t0 = 0;
-  const step = (now) => {
+  const finish = () => {
+    cancelAnimationFrame(smoothFrame);
+    states.forEach(({ sc, behavior, anchor }) => { sc.style.scrollBehavior = behavior; sc.style.overflowAnchor = anchor; });
+    finishSmoothJump = null;
+    window.__cfJumping = false;
+    window.dispatchEvent(new Event('cf-jump-end'));
+  };
+  finishSmoothJump = finish;
+  let t0 = 0, previousEase = 0;
+  const step = now => {
+    if (!el.isConnected) { finish(); return; }
     t0 ||= now;
     const p = Math.min(1, (now - t0) / duration);
-    sc.scrollTop = from + (target() - from) * (p < .5 ? 4 * p * p * p : 1 - ((-2 * p + 2) ** 3) / 2);
+    const ease = p < .5 ? 4 * p * p * p : 1 - ((-2 * p + 2) ** 3) / 2;
+    const fraction = Math.min(1, (ease - previousEase) / Math.max(1e-9, 1 - previousEase));
+    previousEase = ease;
+    for (let i = states.length - 1; i >= 0; i--) {
+      const { sc } = states[i];
+      const to = target(sc, i);
+      sc.scrollTop += (to - sc.scrollTop) * fraction;
+    }
     if (p < 1) smoothFrame = requestAnimationFrame(step);
-    else { sc.style.scrollBehavior = prev; window.__cfJumping = false; window.dispatchEvent(new Event('cf-jump-end')); }
+    else {
+      for (let pass = 0; pass < 2; pass++) for (let i = states.length - 1; i >= 0; i--) states[i].sc.scrollTop = target(states[i].sc, i);
+      finish();
+    }
   };
   smoothFrame = requestAnimationFrame(step);
 }
@@ -131,6 +165,7 @@ const friendlyError = e => {
   if (/failed to fetch|networkerror|load failed/i.test(e.message)) return 'Connection interrupted. Check your internet and retry.';
   const message = String(e.message || '');
   if (/no speech/i.test(message)) return 'No speech detected. Try a video with clear audio.';
+  if (/^Please try again in \d+ seconds\./.test(message)) return message;
   if (/quota|rate limit|too many/i.test(message)) return 'Service busy. Please try again later.';
   if (/timed out|timeout/i.test(message)) return 'Request timed out. Try again or use a shorter video.';
   if (/Deepgram|Gemini|Azure|transcription token|token service|transcription is not configured|API key|service configuration/i.test(message)) return 'Caption service unavailable. Please try again later.';
@@ -349,9 +384,21 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   useEffect(() => () => clearTimeout(successTimer.current), []);
   useEffect(() => {
     const vv = window.visualViewport, root = document.documentElement;
-    const sync = () => { root.style.setProperty('--cf-visible-height', `${vv?.height || window.innerHeight}px`); root.style.setProperty('--cf-visible-top', `${vv?.offsetTop || 0}px`); };
-    sync(); vv?.addEventListener('resize', sync); vv?.addEventListener('scroll', sync); window.addEventListener('resize', sync);
-    return () => { vv?.removeEventListener('resize', sync); vv?.removeEventListener('scroll', sync); window.removeEventListener('resize', sync); root.style.removeProperty('--cf-visible-height'); root.style.removeProperty('--cf-visible-top'); };
+    let frame = 0;
+    const sync = () => {
+      root.style.setProperty('--cf-visible-height', `${vv?.height || window.innerHeight}px`);
+      root.style.setProperty('--cf-visible-top', `${vv?.offsetTop || 0}px`);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const el = document.activeElement;
+        if (!vv || !el?.matches('textarea, input:not([type=range]):not([type=file]):not([type=checkbox]):not([type=color]):not([type=radio]):not([type=button])')) return;
+        if (window.innerHeight - vv.height < 100) return;
+        const r = el.getBoundingClientRect();
+        if (r.bottom > vv.offsetTop + vv.height - 24 || r.top < vv.offsetTop + 16) el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      });
+    };
+    sync(); vv?.addEventListener('resize', sync); vv?.addEventListener('scroll', sync); window.addEventListener('resize', sync); document.addEventListener('focusin', sync);
+    return () => { cancelAnimationFrame(frame); vv?.removeEventListener('resize', sync); vv?.removeEventListener('scroll', sync); window.removeEventListener('resize', sync); document.removeEventListener('focusin', sync); root.style.removeProperty('--cf-visible-height'); root.style.removeProperty('--cf-visible-top'); };
   }, []);
   const [noteOpen, setNoteOpen] = useState(false);
   const [errorOpen, setErrorOpen] = useState(false);
@@ -737,7 +784,12 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   // ---------------- caption generation (Gemini logic unchanged; server-managed key) ----------------
   async function generate() {
     if (!file || busy || operation.current || exportLock.current) return;
-    if (caps.length && !(await ask('Apply selected language? Locked captions keep their text and timing; unlocked captions may be replaced.', 'Apply language'))) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setErr('You are offline. Reconnect and try again.'); return; }
+    operation.current = true;
+    try {
+      if (caps.length && !(await ask('Apply selected language? Locked captions keep their text and timing; unlocked captions may be replaced.', 'Apply language'))) return;
+    } finally { operation.current = false; }
+    if (exportLock.current || operation.current) return;
     operation.current = true; setBusy('Preparing captions…');
     setErr(''); setNote(''); setProg(0);
     try {
@@ -812,7 +864,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
       seek(0);
     } catch (e) {
       console.error('[Caption generation]', e);
-      setErr(friendlyError(e));
+      setErr(!navigator.onLine ? 'Connection interrupted. Reconnect and try again without uploading your video again.' : friendlyError(e));
     } finally { operation.current = false; setBusy(''); }
   }
 
@@ -993,6 +1045,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     </header>
   );
   const cachedExport = exportResult && exportResult.file === file && exportResult.signature === exportSignature ? exportResult : (projectId && savedExport?.projectId === projectId && savedExport.signature === exportSignature ? savedExport : null);
+  const previousExport = exportResult?.file === file && exportResult?.blob?.size ? exportResult : (projectId && savedExport?.projectId === projectId && savedExport?.blob?.size ? savedExport : null);
   const closeExport = () => { setExportOpen(false); };
   useEffect(() => {
     if (!exportOpen) return;
@@ -1018,7 +1071,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         </div>
       </div>}
       {warningOpen && <div className="modal ux-modal" onClick={() => setWarningOpen(false)}><div className="sheet" role="dialog" aria-modal="true" aria-label="Caption warnings" onClick={e => e.stopPropagation()}><button className="x" onClick={() => setWarningOpen(false)} aria-label="Close">×</button><h3>Caption review</h3><p>Review original timing details and add missing text using the caption editor.</p><ul>{reviewWarnings.map((w, i) => <li key={i}><b>{w.text || '(empty text)'}</b> · {w.reasons.join(', ')} · {w.originalTimestamp?.map(v => Number.isFinite(v) ? v : 'unknown').join(' – ')} s{w.omitted ? ' · Not placed' : ''}</li>)}</ul><div className="review-actions"><button className="btn sm" onClick={() => { setPanel('caps'); setWarningOpen(false); }}>Review captions</button><button className="btn ghost sm" onClick={() => { setPanel('gen'); setWarningOpen(false); }}>Regenerate options</button><button className="btn ghost sm" onClick={() => { setReviewWarnings([]); setWarningOpen(false); }}>Dismiss details</button></div></div></div>}
-      {feedbackOpen && <div className="modal ux-modal"><div className="sheet feedback-form cf-post-export" role="dialog" aria-modal="true" aria-label="Feedback and support" onClick={e => e.stopPropagation()}><button type="button" className="x" aria-label="Close" onClick={() => setFeedbackOpen(false)}>×</button>{feedbackSource === 'export' && downloadedExport && <><h3>Your video is ready!</h3><p className="mute">Download requested. Check your browser downloads.</p><button type="button" className="btn wide" onClick={() => save(downloadedExport.blob, downloadedExport.name)}>Download again</button></>}<div className="cf-post-grid">{feedbackStatus === 'Thank you! Your feedback has been sent.' ? <p role="status">{feedbackStatus}</p> : <form onSubmit={submitFeedback}><h3>Help us improve</h3><div className="rating-row" role="group" aria-label="Rating">{[1, 2, 3, 4, 5].map(n => <button type="button" key={n} aria-label={`${n} stars`} aria-pressed={rating === n} className={'btn ghost' + (n <= rating ? ' rated' : '')} onClick={() => setRating(n)}>★</button>)}</div><div className="cf-feedback-fields"><input className="capin" aria-label="Name (optional)" placeholder="Name (optional)" autoComplete="name" maxLength={100} value={feedbackName} onChange={e => setFeedbackName(e.target.value)} /><input className="capin" type="tel" aria-label="Contact (optional)" placeholder="Contact (optional)" autoComplete="tel" maxLength={40} value={feedbackContact} onChange={e => setFeedbackContact(e.target.value)} /><input className="capin" type="email" aria-label="Email (optional)" placeholder="Email (optional)" autoComplete="email" maxLength={254} value={feedbackEmail} onChange={e => setFeedbackEmail(e.target.value)} /></div><textarea className="capin" aria-label="Suggestions" rows={2} maxLength={2000} value={feedback} onChange={e => setFeedback(e.target.value)} placeholder="Your suggestions (optional)" /><p className="mute">Optional details are sent to the CaptionFrog team with your feedback. No video or captions are included.</p><button className="btn wide" disabled={!rating || feedbackSending}>{feedbackSending ? 'Sending…' : 'Send feedback'}</button><p role="status">{feedbackStatus}</p></form>}{feedbackSource === 'export' && <DonateCard title="Support CaptionFrog’s development" />}</div><button type="button" className="btn ghost wide" onClick={() => setFeedbackOpen(false)}>{feedbackSource === 'export' ? 'Back to editing' : 'Close'}</button></div></div>}
+      {feedbackOpen && <div className="modal ux-modal"><div className={"sheet feedback-form cf-post-export" + (feedbackSource === 'export' ? ' cf-video-ready' : '')} role="dialog" aria-modal="true" aria-label="Feedback and support" onClick={e => e.stopPropagation()}><button type="button" className="x" aria-label="Close" onClick={() => setFeedbackOpen(false)}>×</button>{feedbackSource === 'export' && downloadedExport && <><h3>Your video is ready!</h3><p className="mute">Download requested. Check your browser downloads.</p><button type="button" className="btn wide" onClick={() => save(downloadedExport.blob, downloadedExport.name)}>Download again</button></>}<div className="cf-post-grid">{feedbackStatus === 'Thank you! Your feedback has been sent.' ? <p role="status">{feedbackStatus}</p> : <form onSubmit={submitFeedback}><h3>Help us improve</h3><div className="rating-row" role="group" aria-label="Rating">{[1, 2, 3, 4, 5].map(n => <button type="button" key={n} aria-label={`${n} stars`} aria-pressed={rating === n} className={'btn ghost' + (n <= rating ? ' rated' : '')} onClick={() => setRating(n)}>★</button>)}</div><div className="cf-feedback-fields"><input className="capin" aria-label="Name (optional)" placeholder="Name (optional)" autoComplete="name" maxLength={100} value={feedbackName} onChange={e => setFeedbackName(e.target.value)} /><input className="capin" type="tel" aria-label="Contact (optional)" placeholder="Contact (optional)" autoComplete="tel" maxLength={40} value={feedbackContact} onChange={e => setFeedbackContact(e.target.value)} /><input className="capin" type="email" aria-label="Email (optional)" placeholder="Email (optional)" autoComplete="email" maxLength={254} value={feedbackEmail} onChange={e => setFeedbackEmail(e.target.value)} /></div><textarea className="capin" aria-label="Suggestions" rows={2} maxLength={2000} value={feedback} onChange={e => setFeedback(e.target.value)} placeholder="Your suggestions (optional)" /><p className="mute">Optional details are sent to the CaptionFrog team with your feedback. No video or captions are included.</p><button className="btn wide" disabled={!rating || feedbackSending}>{feedbackSending ? 'Sending…' : 'Send feedback'}</button><p role="status">{feedbackStatus}</p></form>}{feedbackSource === 'export' && <DonateCard title="Support CaptionFrog’s development" />}</div><button type="button" className="btn ghost wide" onClick={() => setFeedbackOpen(false)}>{feedbackSource === 'export' ? 'Back to editing' : 'Close'}</button></div></div>}
 
       <DonateModal open={donate} onClose={() => setDonate(false)} />
     </>
@@ -1073,7 +1126,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         <section className="cf-benefits"><span className="cf-kicker">MORE THAN AUTO CAPTIONS</span><h2>Why choose CaptionFrog?</h2><p>CaptionFrog is a free online video caption editor for creators. Customize subtitle timing, translate captions and prepare videos for social media.</p><div className="cf-benefit-grid">{[['01', 'Make every word yours', 'Edit individual words, timing, colours, outlines and motion.'], ['02', 'Speak your audience’s language', 'Generate original, Hinglish and translated captions.'], ['03', 'Create once, share anywhere', 'Export MP4 or SRT and choose a frame for your platform.'], ['04', 'Pick up where you left off', 'Resume locally saved projects on the same browser and device.'], ['05', 'Find your signature look', 'Choose from expressive typography, animated presets and dedicated Hindi caption styles.'], ['06', 'Free to create', 'Use the free editor and optionally support its development.']].map(([n, t, d]) => <article key={n}><div className="cf-benefit-icon" aria-hidden="true">{["✦", "文", "↗", "▣", "Aa", "♡"][Number(n) - 1]}</div><span className="cf-benefit-number">{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div></section>
         <DonateCard />
       </main>
-      {dialogs}{confirmation}{catModal && <StyleCategoryModal category={{ id: catModal.id, label: catModal.label, styles: catModal.list, hindi: catModal.id === 'hindi' }} onClose={() => setCatModal(null)} onPick={st => { const cat = catModal; chooseHome({ kind: 'style', style: st, label: st.name, lang: cat.id === 'hindi' ? 'hi' : 'hinglish' }); }} />}{homeChoice && <UploadPrompt choice={homeChoice} busy={busy} error={uploadHelp} onCancel={() => { homePick.current = null; setUploadHelp(''); setHomeChoice(null); }} onUpload={() => openPicker(homeChoice)} />}{success && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
+      {dialogs}{confirmation}{catModal && <StyleCategoryModal category={{ id: catModal.id, label: catModal.label, styles: catModal.list, hindi: catModal.id === 'hindi' }} onClose={() => setCatModal(null)} onPick={st => { const cat = catModal; chooseHome({ kind: 'style', style: st, label: st.name, lang: cat.id === 'hindi' ? 'hi' : 'hinglish' }); }} />}{homeChoice && <UploadPrompt choice={homeChoice} busy={busy} error={uploadHelp} onCancel={() => { homePick.current = null; setUploadHelp(''); setHomeChoice(null); }} onUpload={() => openPicker(homeChoice)} />}{success && !wordPopup && !stylePopup && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
     </>
   );
 
@@ -1128,21 +1181,22 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           {compactTimeline && caps.length > 0 && <>
             <div className="cf-compact-caption-strip"><div className="cf-compact-caption-actions" role="group" aria-label="Caption editing">
               <button type="button" className="btn ghost sm" disabled={!!busy} title="Add at playhead" aria-label="Add at playhead" onClick={addAtPlayhead}>+ Add</button>
-              <button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button><button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button>
+              <button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button>{!busy && previousExport && <button type="button" className="btn ghost sm cf-previous-download" onClick={() => downloadExport(previousExport)}>Previous download</button>}<button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button>
             </div>
               <Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} /></div>
           </>}
           {wordPopup && <dialog ref={wordDialog} className="cf-word-dialog" aria-label="Edit words" onCancel={e => { e.preventDefault(); closeWordPopup(); }}>
             <div className="cf-word-dialog-body">
               <div className="cf-word-dialog-header"><strong>Edit words</strong><button type="button" className="btn ghost sm" aria-label="Close word editor" autoFocus onClick={closeWordPopup}>× Close</button></div>
-              <WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onSuccess={(message, keepOpen) => { notifySuccess(message); if (!keepOpen) setWordPopup(false); }} disabled={!!busy} />
+              {success && <div className="cf-action-success cf-dialog-success" role="status">✓ {success}</div>}<WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onSuccess={(message, keepOpen) => { notifySuccess(message); if (!keepOpen) setWordPopup(false); }} disabled={!!busy} />
             </div>
           </dialog>}
 
-          {stylePopup && <dialog ref={styleDialog} className="cf-word-dialog cf-style-dialog" aria-label="Caption style timeline" onCancel={e => { e.preventDefault(); closeStylePopup(); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Caption style timeline</strong><button type="button" className="btn ghost sm" aria-label="Close style timeline" onClick={closeStylePopup}>× Close</button></div><PositionTimeline caps={caps} scale={scale} st={st} pos={pos} setPos={setPos} t={t} duration={dur} disabled={!!busy} onCommit={commit} onSuccess={(message, keepOpen) => { if (!keepOpen) setStylePopup(false); notifySuccess(message); }} expanded /></div></dialog>}
+          {stylePopup && <dialog ref={styleDialog} className="cf-word-dialog cf-style-dialog" aria-label="Caption style timeline" onCancel={e => { e.preventDefault(); closeStylePopup(); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Caption style timeline</strong><button type="button" className="btn ghost sm" aria-label="Close style timeline" onClick={closeStylePopup}>× Close</button></div>{success && <div className="cf-action-success cf-dialog-success" role="status">✓ {success}</div>}<PositionTimeline caps={caps} scale={scale} st={st} pos={pos} setPos={setPos} t={t} duration={dur} disabled={!!busy} onCommit={commit} onSuccess={(message, keepOpen) => { if (!keepOpen) setStylePopup(false); notifySuccess(message); }} expanded /></div></dialog>}
           {busy && (
             <div className="busy" role="status" aria-live="polite"><div className="mute">{busy}</div><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div>{exporting && <><ExportProgressWarning /><button type="button" className="btn ghost sm export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></>}</div>
           )}
+          {!compactTimeline && !busy && previousExport && <button type="button" className="btn ghost sm cf-previous-download" onClick={() => downloadExport(previousExport)}>Previous download</button>}
           {err && !errorDismissed && <EditorNotice kind="error" text={err} onOpen={() => setErrorOpen(true)} onDismiss={() => setErrorDismissed(true)} />}
           {note && !noteDismissed && <EditorNotice text={note} onOpen={() => setNoteOpen(true)} onDismiss={() => setNoteDismissed(true)} />}
           {reviewWarnings.length > 0 && !reviewDismissed && <EditorNotice kind="warning" text={`${reviewWarnings.length} flagged entries · ${reviewWarnings.filter(w => w.omitted).length} not placed · Review recommended`} onOpen={() => setWarningOpen(true)} onDismiss={() => setReviewDismissed(true)} />}
@@ -1276,7 +1330,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           )}
         </section>
       </div>
-      {dialogs}{confirmation}{success && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
+      {dialogs}{confirmation}{success && !wordPopup && !stylePopup && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
     </>
   );
 }
