@@ -121,7 +121,8 @@ function MotionSample({ s, hindi = false, period = false }) {
 
 const save = (blob, name) => {
   const a = document.createElement('a'); const u = URL.createObjectURL(blob);
-  a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+  a.href = u; a.download = name; document.body.appendChild(a);
+  try { a.click(); } finally { a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 };
 const friendlyError = e => {
   if (['NotAllowedError', 'SecurityError'].includes(e.name)) return 'Browser access blocked. Check site permissions and retry.';
@@ -216,6 +217,10 @@ function CapRow({ cap, i, active, issues = [], onSelect, onPlay, clipPlaying, on
       </div>
     </div>
   );
+}
+
+function ExportProgressWarning() {
+  return <p className="mute" style={{ fontSize: '0.75rem', lineHeight: 1.5, margin: '8px 0', whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 0, maxWidth: '100%' }}><strong>Important:</strong> Keep this tab open and your screen active until your video is exported and downloaded. Switching tabs or minimizing your browser may interrupt the export.</p>;
 }
 
 export default function CaptionFrogStudio({ initialView = 'home' }) {
@@ -668,13 +673,6 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const homePickProps = choice => ({ role: 'button', tabIndex: 0, 'aria-label': `Use ${choice.label}`, onClick: () => chooseHome(choice), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseHome(choice); } } });
   const selectVideo = async (f, choice) => {
     if (!f || busy || operation.current || exportLock.current) return;
-    try {
-      // Read only one byte to detect inaccessible files before replacing the current project.
-      await f.slice(0, 1).arrayBuffer();
-    } catch {
-      setUploadHelp('This video could not be read. Allow file access if prompted, or download the video to your phone and try again.');
-      return;
-    }
     setUploadHelp('');
     await pick(f, choice);
   };
@@ -684,8 +682,14 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     try {
       if (!await saveBeforeSwitch()) return;
       setBusy('Checking video…');
-      let id = null; let previous = null; mediaSaved.current = false;
-      try { id = await fingerprint(f); } catch { setStorageNote('Duplicate check unavailable. You can still edit.'); }
+      // Snapshot the entire picker file while access is available. Do not open a partially readable video.
+      let bytes;
+      try { bytes = await f.arrayBuffer(); if (!bytes.byteLength || bytes.byteLength !== f.size) throw new Error('Incomplete video'); }
+      catch { setUploadHelp('This video could not be read completely. Download it to your device, then select it again. Your current project is unchanged.'); return; }
+      let id = null; let previous = null;
+      try { id = await fingerprint(f, bytes); } catch { setStorageNote('Duplicate check unavailable. You can still edit.'); }
+      f = new File([bytes], f.name, { type: f.type, lastModified: f.lastModified });
+      bytes = null; mediaSaved.current = false;
       try { if (id) { previous = await getLocal('projects', id); setBusy('Saving video on this device…'); await saveRecentMedia(id, f); mediaSaved.current = true; } } catch { setStorageNote('Video could not be saved locally. Editing is still available.'); }
       await openProject(f, id, previous, choice);
     } catch (e) { mediaSaved.current = false; if (choice) setUploadHelp('Could not open video: ' + friendlyError(e)); else setStorageNote('Could not open video: ' + friendlyError(e)); }
@@ -843,8 +847,12 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         try { await putLocal('cache', projectId + ':export', result); setSavedExport(result); }
         catch { setStorageNote('Export ready, but browser storage is full or unavailable. Download it before leaving.'); }
       }
-      if (!document.hidden) downloadExport(result);
-      else setExportOpen(true);
+      // Mobile and background tabs need a fresh user gesture for reliable downloads.
+      // Keep the rendered blob available even if automatic download is blocked.
+      setExportOpen(true);
+      if (!document.hidden && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        try { downloadExport(result); } catch { setExportOpen(true); }
+      }
       setProg(1);
     } catch (e) {
       if (job.signal.aborted) { setProg(0); setNote('Export cancelled. Your edits are safe.'); return; }
@@ -1005,7 +1013,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
             return <button type="button" key={q} disabled={exporting} aria-pressed={quality === q} className={'tab' + (quality === q ? ' on' : '')} onClick={() => { setQuality(q); setExportError(''); }}><strong>{q === 'original' ? 'Original' : q === 2160 ? '4K' : `${q}p`}</strong><small>{size.W} × {size.H}</small></button>;
           })}</div>
           <p className="mute">High quality MP4 · CRF 18 · original audio. Higher resolutions take longer.</p>
-          {exporting ? <div role="status" aria-live="polite"><p>{busy}</p><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div><p>{Math.min(99, Math.round(prog * 100))}% · Keep this tab open.</p><button type="button" className="btn ghost wide" onClick={closeExport}>Continue editing</button><button type="button" className="btn ghost wide export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></div> : cachedExport ? <><p role="status">Video exported successfully. Download it here without rendering again.</p><p className="mute">{cachedExport.name} · {(cachedExport.blob.size / 1048576).toFixed(1)} MB</p><button className="btn wide" onClick={() => downloadExport(cachedExport)}>Download again</button><button className="btn ghost wide" onClick={closeExport}>Back to editing</button></> : <button className="btn wide" disabled={!!busy || !caps.length} onClick={exportMp4}>Export video</button>}
+          {exporting ? <div role="status" aria-live="polite"><p>{busy}</p><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div><p>{Math.min(99, Math.round(prog * 100))}%</p><ExportProgressWarning /><button type="button" className="btn ghost wide" onClick={closeExport}>Continue editing</button><button type="button" className="btn ghost wide export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></div> : cachedExport ? <><p role="status">Video is ready. Download it here without rendering again. On mobile, check Chrome Downloads or Files → Downloads.</p><p className="mute">{cachedExport.name} · {(cachedExport.blob.size / 1048576).toFixed(1)} MB</p><button className="btn wide" onClick={() => downloadExport(cachedExport)}>{downloadedExport?.blob === cachedExport.blob ? 'Download again' : 'Download video'}</button><button className="btn ghost wide" onClick={closeExport}>Back to editing</button></> : <><button className="btn wide" disabled={!!busy || !caps.length} onClick={exportMp4}>Export video</button>{(exportResult || savedExport) && <button className="btn ghost wide" onClick={() => downloadExport(exportResult || savedExport)}>Download previous export</button>}</>}
           {exportError && <p role="alert" className="export-error">{exportError}</p>}
         </div>
       </div>}
@@ -1133,7 +1141,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
 
           {stylePopup && <dialog ref={styleDialog} className="cf-word-dialog cf-style-dialog" aria-label="Caption style timeline" onCancel={e => { e.preventDefault(); closeStylePopup(); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Caption style timeline</strong><button type="button" className="btn ghost sm" aria-label="Close style timeline" onClick={closeStylePopup}>× Close</button></div><PositionTimeline caps={caps} scale={scale} st={st} pos={pos} setPos={setPos} t={t} duration={dur} disabled={!!busy} onCommit={commit} onSuccess={(message, keepOpen) => { if (!keepOpen) setStylePopup(false); notifySuccess(message); }} expanded /></div></dialog>}
           {busy && (
-            <div className="busy" role="status" aria-live="polite"><div className="mute">{busy}</div><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div>{exporting && <><button type="button" className="btn ghost sm export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></>}</div>
+            <div className="busy" role="status" aria-live="polite"><div className="mute">{busy}</div><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div>{exporting && <><ExportProgressWarning /><button type="button" className="btn ghost sm export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></>}</div>
           )}
           {err && !errorDismissed && <EditorNotice kind="error" text={err} onOpen={() => setErrorOpen(true)} onDismiss={() => setErrorDismissed(true)} />}
           {note && !noteDismissed && <EditorNotice text={note} onOpen={() => setNoteOpen(true)} onDismiss={() => setNoteDismissed(true)} />}
