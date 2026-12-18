@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { isPremium, premiumForWord, premiumArt } from '../lib/premium-motion';
 import { FONTS, ANIMS } from '../lib/styles';
 import { wordFont, wordText, wordDecoration, individualMotion, wordFx, wordFxCss } from '../lib/caption-render';
 import { ensureFonts } from '../lib/export';
@@ -95,7 +96,8 @@ export function WordsPreview({ rows, more = 0, label, empty, st, fname }) {
                         const ws = { t: w.t, style: w.style || {} }, font = wordFont(ws, fname), size = px * (ws.style.size || 100) / 100;
                         const m = w.on ? individualMotion({ s: MOTION_AT, e: 2.8, style: ws.style }, st, Math.max(elapsed, MOTION_AT)) : { scale: 1, opacity: 1, dx: 0, dy: 0 };
                         const d = wordDecoration(ws, size, st, w.on), sh = ws.style.shadow ?? st.shadow ?? 0;
-                        return <span key={k} style={{ display: 'inline-block', marginLeft: k ? `${.25 * Math.max(0, Math.min(400, Number(w.style?.gap ?? st.wordGap ?? 100))) / 100}em` : 0, fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, ...wordFxCss(wordFx(ws, st), size), fontSize: size, color: ws.style.color || (w.on ? st.c2 : st.c1), opacity: (w.on ? 1 : .5) * (m.opacity ?? 1), transform: `translate(${(m.dx || 0) * size}px,${(m.dy || 0) * size}px) scale(${m.scale})`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: st.sw ? `${size * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: sh ? `0 ${size * sh}px ${size * sh * .6}px #0009` : 'none', outline: w.on ? '1px dashed #ffffff88' : undefined, outlineOffset: 3 }}>{wordText(ws, st)}</span>;
+                        const id = premiumForWord(ws,st), width = Math.max(size,wordText(ws,st).length*size*.55), art = w.on && isPremium(id) ? premiumArt(id,Math.max(0,elapsed-MOTION_AT),0,0,width,size*1.15,size) : [];
+                        return <span key={k} style={{ display: 'inline-block', position: 'relative', isolation: 'isolate', marginLeft: k ? `${.25 * Math.max(0, Math.min(400, Number(w.style?.gap ?? st.wordGap ?? 100))) / 100}em` : 0, fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, ...wordFxCss(wordFx(ws, st), size), fontSize: size, color: ws.style.color || (w.on ? st.c2 : st.c1), opacity: (w.on ? 1 : .5) * (m.opacity ?? 1), transform: `translate(${(m.dx || 0) * size}px,${(m.dy || 0) * size}px) scale(${m.scale})`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: st.sw ? `${size * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: sh ? `0 ${size * sh}px ${size * sh * .6}px #0009` : 'none', outline: w.on ? '1px dashed #ffffff88' : undefined, outlineOffset: 3 }}>{art.length>0 && <svg aria-hidden="true" viewBox={`${-width/2} ${-size*.575} ${width} ${size*1.15}`} style={{position:'absolute',inset:0,width:'100%',height:'100%',overflow:'visible',zIndex:-1,pointerEvents:'none'}}>{art.map((a,j)=><polygon key={j} points={a.points.map(p=>p.join(',')).join(' ')} fill={a.color} opacity={a.opacity}/>)}</svg>}{wordText(ws, st)}</span>;
                     })}
                 </div>
             ))}

@@ -13,6 +13,8 @@ import { preserveLocked, addAt } from '../lib/editing';
 import WordTimeline from '../components/WordTimeline';
 import ColorField from '../components/ColorField';
 import CaptionStylePreview from '../components/CaptionStylePreview';
+import PremiumArtwork from '../components/PremiumArtwork';
+import { isPremium } from '../lib/premium-motion';
 import useProgressive from '../components/useProgressive';
 import UploadPrompt from '../components/UploadPrompt';
 import StyleCategoryModal from '../components/StyleCategoryModal';
@@ -122,6 +124,9 @@ function smoothScrollTo(el, duration = 520) {
 
 // Home style card: plays the style's real caption motion (the same functions the editor and exporter use). Runs only while visible.
 function MotionSample({ s, hindi = false, period = false }) {
+  return isPremium(s.anim) ? <CaptionStylePreview s={s} hindi={hindi} /> : <LegacyMotionSample s={s} hindi={hindi} period={period} />;
+}
+function LegacyMotionSample({ s, hindi = false, period = false }) {
   const ref = useRef(null);
   const [t, setT] = useState(0);
   useEffect(() => {
@@ -354,9 +359,15 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const [fontSearch, setFontSearch] = useState('');
   const styleList = useMemo(() => { const q = styleSearch.toLowerCase(); return STYLES.filter(s => matchesStyleGroup(s, styleGroup) && `${s.name} ${s.font}`.toLowerCase().includes(q)); }, [styleGroup, styleSearch]);
   const [styleCount, styleMore] = useProgressive(styleList.length, styleGroup + '|' + styleSearch, 24, 18);
-  const [homeCat, setHomeCat] = useState('highlight');
+  const [homeCat, setHomeCat] = useState('premium-motion');
   const [fontKind, setFontKind] = useState('all');
   const [homeLimit, setHomeLimit] = useState(48);
+  const [homeManualCategory, setHomeManualCategory] = useState(false);
+  useEffect(() => {
+    if (url || homeChoice || catModal || homeManualCategory || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setInterval(() => { if (!document.hidden && !document.activeElement?.closest('.cf-library')) { setHomeCat(c => STYLE_GROUPS[(STYLE_GROUPS.findIndex(([id])=>id===c)+1)%STYLE_GROUPS.length][0]); setHomeLimit(48); } }, 12000);
+    return () => clearInterval(timer);
+  }, [url, homeChoice, catModal, homeManualCategory]);
   const [styleSearchOpen, setStyleSearchOpen] = useState(false);
   const [sample, setSample] = useState('Make every word count');
   const [pos, setPos] = useState({ x: 50, y: 72 });
@@ -1113,7 +1124,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         </section>
         <div className="cf-stats" aria-label="Caption studio features">{[[STYLES.length, 'Caption presets', 'Ready-to-edit looks', '✦'], [Object.keys(FONTS).length, 'Font families', 'Expressive typography', 'Aa'], [ANIMS.length - 1, 'Motion effects', 'Bring words to life', '↗'], [STYLE_GROUPS.length, 'Style categories', 'Find your signature', '▦']].map(([count, label, detail, icon], i) => <article key={label} className="cf-stat-card" style={{ animationDelay: `${i * 90}ms` }}><span className="cf-stat-icon" aria-hidden="true">{icon}</span><strong>{count}</strong><span className="cf-stat-label">{label}</span><small>{detail}</small></article>)}</div>
         <section className="cf-library"><span className="cf-kicker">PREMIUM LOOKS · FREE</span><h2>Animated video caption styles.</h2><p>Pick a category to preview. Apply any look from the Style tab after uploading your video.</p>
-          <CategoryRow className="style-filters" role="group" aria-label="Premium style categories">{STYLE_GROUPS.map(([id, label]) => <button type="button" key={id} aria-pressed={homeCat === id} className={'tab' + (homeCat === id ? ' on' : '')} onClick={() => { setHomeCat(id); setHomeLimit(48); }}>{label}</button>)}</CategoryRow>
+          <CategoryRow className="style-filters" role="group" aria-label="Premium style categories">{STYLE_GROUPS.map(([id, label]) => <button type="button" key={id} aria-pressed={homeCat === id} className={'tab' + (homeCat === id ? ' on' : '')} onClick={() => { setHomeManualCategory(true); setHomeCat(id); setHomeLimit(48); }}>{label}</button>)}</CategoryRow>
           <div className="cf-library-grid">{STYLES.filter(s => matchesStyleGroup(s, homeCat)).slice(0, homeLimit).map(s => <article key={s.id} className="cf-pick" {...homePickProps({ kind: 'style', style: s, label: s.name, lang: homeCat === 'hindi' ? 'hi' : 'hinglish' })}><div className="cf-library-sample" style={{ fontFamily: `"${s.font}", sans-serif`, fontWeight: FONTS[s.font].w, color: s.c1, textTransform: s.upper ? 'uppercase' : 'none' }}><MotionSample s={s} hindi={homeCat === 'hindi'} /></div><div className="cf-library-label"><strong>{s.name}</strong></div></article>)}</div>
           {(() => { const total = STYLES.filter(s => matchesStyleGroup(s, homeCat)).length; return <div className="cf-home-more"><span>Showing {Math.min(homeLimit, total)} of {total} styles. Every one is also in the editor.</span>{total > homeLimit && <button type="button" className="btn ghost sm" onClick={() => setHomeLimit(n => n + 48)}>Show more styles ({total - homeLimit} left)</button>}</div>; })()}</section>
         <section className="local-projects"><div className="cf-section-head"><div><span className="cf-kicker">YOUR WORKSPACE</span><h2>My Projects</h2></div><span className="cf-count">{projects.length} saved</span></div><p className="mute">Up to 5 recent projects are saved on this device. Older videos and exports are removed automatically; caption cache is retained. Large videos may remain session-only.</p>{!projects.length && <div className="cf-empty"><span aria-hidden="true">▱</span><strong>Your next great video starts here.</strong><p>Choose a video above to create your first project.</p></div>}<div className="cf-project-grid">{[...projects].sort((a, b) => b.updated - a.updated).map(p => <div className="local-project" key={p.id}><span className="project-symbol" aria-hidden="true">▣</span><div className="project-info"><strong title={p.name}>{p.name}</strong><small>{(p.size / 1048576).toFixed(1)} MB · {p.hist?.cur?.length || 0} captions</small><small>{p.updated ? new Date(p.updated).toLocaleString() : ""}</small><details><summary>Project ID</summary><code className="project-id">{p.id}</code></details></div><button className="btn sm" disabled={!!busy} onClick={() => resume(p.id)}>Continue</button><button className="btn ghost sm" disabled={!!busy} onClick={() => removeProject(p.id)}>Delete</button></div>)}</div></section>
@@ -1155,6 +1166,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                       color: liveStyle.c1, WebkitTextStroke: liveStyle.sw ? `${fs * liveStyle.sw}px ${liveStyle.stroke}` : 0, paintOrder: 'stroke fill'
                     }}>
                     <div style={{ position: 'absolute', inset: 0, opacity: motion.opacity, transform: `translate(${(motion.dx || 0) * vh * ratio}px, ${motion.dy * vh}px) scale(${motion.scale})`, background: liveStyle.box || 'transparent', borderRadius: liveStyle.box ? fs * .3 : 0 }}>
+                      <PremiumArtwork layout={layout} style={liveStyle} time={t} scale={displayScale} wide={out.W > out.H} />
                       {layout.lines.flatMap(line => line.words.map(item => {
                         const w = item.word, on = t >= w.s && t < w.e; const wm = individualMotion(w, liveStyle, t), d = wordDecoration(w, item.px * displayScale, liveStyle, on);
                         return <span key={item.index} style={{
@@ -1274,7 +1286,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                 })}
               </div>
               <div className="gallery-heading"><div className="lbl">Animation</div><button type="button" className="gallery-pause" aria-pressed={motionPaused} onClick={() => setMotionPaused(v => !v)}>{motionPaused ? 'Play previews' : 'Pause previews'}</button></div>
-              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.map(([v, n]) => <button type="button" key={v} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { upd('anim', v); setMotionReplay(k => k + 1); }}><span className="motion-stage" aria-hidden="true"><span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span></span><small>{n}</small></button>)}</div>
+              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.map(([v, n]) => <button type="button" key={v} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { upd('anim', v); setMotionReplay(k => k + 1); }}><span className="motion-stage" aria-hidden="true">{isPremium(v) ? <CaptionStylePreview s={STYLES.find(s=>s.anim===v)} /> : <span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span>}</span><small>{n}</small></button>)}</div>
               <div id="style-controls" className="lbl">Text size {scale}%</div>
               <input type="range" min="30" max="250" value={scale} onChange={(e) => setScale(+e.target.value)} />
               <div className="lbl">Outline {Math.round(st.sw * 100)}%</div>
