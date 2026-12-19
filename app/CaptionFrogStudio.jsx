@@ -15,6 +15,9 @@ import ColorField from '../components/ColorField';
 import CaptionStylePreview from '../components/CaptionStylePreview';
 import PremiumArtwork from '../components/PremiumArtwork';
 import { isPremium } from '../lib/premium-motion';
+import ToastHost from '../components/ToastHost';
+import MotionLook from '../components/MotionLook';
+import { toast } from '../lib/toast';
 import useProgressive from '../components/useProgressive';
 import UploadPrompt from '../components/UploadPrompt';
 import StyleCategoryModal from '../components/StyleCategoryModal';
@@ -939,9 +942,10 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         try { downloadExport(result); } catch { setExportOpen(true); }
       }
       setProg(1);
+      toast('Export complete. Your captioned video is ready.');
     } catch (e) {
-      if (job.signal.aborted) { setProg(0); setNote('Export cancelled. Your edits are safe.'); return; }
-      console.error('[CaptionForge] Export Error:', e); setErr('Export failed: ' + friendlyError(e)); setExportError(friendlyError(e));
+      if (job.signal.aborted) { setProg(0); setNote('Export cancelled. Your edits are safe.'); toast('Export cancelled. Your edits are safe.', 'info'); return; }
+      console.error('[CaptionForge] Export Error:', e); setErr('Export failed: ' + friendlyError(e)); setExportError(friendlyError(e)); toast('Export failed. Open the message for details.', 'error');
     } finally { exportJob.current = null; exportLock.current = false; setExportCancelling(false); setBusy(''); setExporting(false); }
   }
 
@@ -1029,6 +1033,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     const customised = !!base && JSON.stringify(base) !== JSON.stringify(st);
     if (customised && !(await ask(`Applying “${s.name}” will replace the custom font, colours, motion and other style changes you made. You can bring them back with Undo.`, 'Apply style'))) return;
     setSt(s);
+    toast(`Style applied: ${s.name}`);
   };
   const out = outSize(frame, quality, dims.w, dims.h);
   const [fontRevision, setFontRevision] = useState(0);
@@ -1061,8 +1066,8 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           {headerMenu && <div className="header-menu" id="header-more-options">
             <div className="header-menu-title">More options</div><div className="menu-theme"><ThemeToggle showLabel /></div><button type="button" disabled={!!busy} onClick={browseVideo}><HeaderIcon name="video" />New video</button>
             {editorVisible && <>
-              <button type="button" onClick={() => { openFeedback('editor'); setHeaderMenu(false); }}><HeaderIcon name="feedback" />Feedback</button><button type="button" disabled={!!busy} onClick={() => { setPanel('projects'); refreshProjects(); setHeaderMenu(false); }}><HeaderIcon name="folder" />My Projects</button><button type="button" disabled={!!busy} onClick={resetEditing}><HeaderIcon name="undo" />Reset current editing</button><button type="button" disabled={!hist.past.length} onClick={() => { undo(); setHeaderMenu(false); }}><HeaderIcon name="undo" />Undo</button>
-              <button type="button" disabled={!hist.future.length} onClick={() => { redo(); setHeaderMenu(false); }}><HeaderIcon name="redo" />Redo</button>
+              <button type="button" onClick={() => { openFeedback('editor'); setHeaderMenu(false); }}><HeaderIcon name="feedback" />Feedback</button><button type="button" disabled={!!busy} onClick={() => { setPanel('projects'); refreshProjects(); setHeaderMenu(false); }}><HeaderIcon name="folder" />My Projects</button><button type="button" disabled={!!busy} onClick={resetEditing}><HeaderIcon name="undo" />Reset current editing</button><button type="button" disabled={!hist.past.length} onClick={() => { undo(); toast('Undo done', 'info'); setHeaderMenu(false); }}><HeaderIcon name="undo" />Undo</button>
+              <button type="button" disabled={!hist.future.length} onClick={() => { redo(); toast('Redo done', 'info'); setHeaderMenu(false); }}><HeaderIcon name="redo" />Redo</button>
               {note && <button type="button" onClick={() => { setNoteOpen(true); setHeaderMenu(false); }}><HeaderIcon name="feedback" />Last caption message</button>}
               {err && <button type="button" onClick={() => { setErrorOpen(true); setHeaderMenu(false); }}><HeaderIcon name="alert" />Last error</button>}
               {reviewWarnings.length > 0 && <button type="button" onClick={() => { setWarningOpen(true); setHeaderMenu(false); }}><HeaderIcon name="alert" />Timing review ({reviewWarnings.length})</button>}
@@ -1159,7 +1164,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         <section className="cf-benefits"><span className="cf-kicker">MORE THAN AUTO CAPTIONS</span><h2>Why choose CaptionFrog?</h2><p>CaptionFrog is a free online video caption editor for creators. Customize subtitle timing, translate captions and prepare videos for social media.</p><div className="cf-benefit-grid">{[['01', 'Make every word yours', 'Edit individual words, timing, colours, outlines and motion.'], ['02', 'Speak your audience’s language', 'Generate original, Hinglish and translated captions.'], ['03', 'Create once, share anywhere', 'Export MP4 or SRT and choose a frame for your platform.'], ['04', 'Pick up where you left off', 'Resume locally saved projects on the same browser and device.'], ['05', 'Find your signature look', 'Choose from expressive typography, animated presets and dedicated Hindi caption styles.'], ['06', 'Free to create', 'Use the free editor and optionally support its development.']].map(([n, t, d]) => <article key={n}><div className="cf-benefit-icon" aria-hidden="true">{["✦", "文", "↗", "▣", "Aa", "♡"][Number(n) - 1]}</div><span className="cf-benefit-number">{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div></section>
         <DonateCard />
       </main>
-      {dialogs}{confirmation}{catModal && <StyleCategoryModal category={{ id: catModal.id, label: catModal.label, styles: catModal.list, hindi: catModal.id === 'hindi' }} onClose={() => setCatModal(null)} onPick={st => { const cat = catModal; chooseHome({ kind: 'style', style: st, label: st.name, lang: cat.id === 'hindi' ? 'hi' : 'hinglish' }); }} />}{homeChoice && <UploadPrompt choice={homeChoice} busy={busy} error={uploadHelp} onCancel={() => { homePick.current = null; setUploadHelp(''); setHomeChoice(null); }} onUpload={() => openPicker(homeChoice)} />}{success && !wordPopup && !stylePopup && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
+      <ToastHost />{dialogs}{confirmation}{catModal && <StyleCategoryModal category={{ id: catModal.id, label: catModal.label, styles: catModal.list, hindi: catModal.id === 'hindi' }} onClose={() => setCatModal(null)} onPick={st => { const cat = catModal; chooseHome({ kind: 'style', style: st, label: st.name, lang: cat.id === 'hindi' ? 'hi' : 'hinglish' }); }} />}{homeChoice && <UploadPrompt choice={homeChoice} busy={busy} error={uploadHelp} onCancel={() => { homePick.current = null; setUploadHelp(''); setHomeChoice(null); }} onUpload={() => openPicker(homeChoice)} />}{success && !wordPopup && !stylePopup && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
     </>
   );
 
@@ -1301,14 +1306,15 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
               <div className="font-picker" role="group" aria-label="Caption font">
                 {Object.entries(FONTS).filter(([f]) => f.toLowerCase().includes(fontSearch.trim().toLowerCase())).map(([f, info]) => {
                   const unavailable = dev && !info.dev;
-                  return <button type="button" key={f} disabled={unavailable} aria-pressed={fname === f} className={'font-choice ' + (fname === f ? 'on' : '')} onClick={() => upd('font', f)}>
+                  return <button type="button" key={f} disabled={unavailable} aria-pressed={fname === f} className={'font-choice ' + (fname === f ? 'on' : '')} onClick={() => { upd('font', f); toast(`Font changed: ${f}`); }}>
                     <span className="font-demo" style={{ fontFamily: `"${f}", sans-serif`, fontWeight: info.w }}>{info.dev && dev ? 'नमस्ते' : 'Aa 123'}</span>
                     <small>{f}</small>{unavailable && <span className="font-note">Latin only</span>}
                   </button>;
                 })}
               </div>
               <div className="gallery-heading"><div className="lbl">Animation</div><button type="button" className="gallery-pause" aria-pressed={motionPaused} onClick={() => setMotionPaused(v => !v)}>{motionPaused ? 'Play previews' : 'Pause previews'}</button></div>
-              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.map(([v, n]) => <button type="button" key={v} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { upd('anim', v); setMotionReplay(k => k + 1); }}><span className="motion-stage" aria-hidden="true">{isPremium(v) ? <CaptionStylePreview s={STYLES.find(s=>s.anim===v)} /> : <span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span>}</span><small>{n}</small></button>)}</div>
+              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.map(([v, n]) => <button type="button" key={v} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { upd('anim', v); setMotionReplay(k => k + 1); toast(`Animation changed: ${n}`); }}><span className="motion-stage" aria-hidden="true">{isPremium(v) ? <CaptionStylePreview s={STYLES.find(s=>s.anim===v)} /> : <span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span>}</span><small>{n}</small></button>)}</div>
+              <div className="cf-motion-look cf-style-panel"><div className="lbl">{isPremium(st.anim) ? 'Motion graphic · colours & emoji' : 'Emoji sticker'}</div><MotionLook value={st} animId={isPremium(st.anim) ? st.anim : null} highlight={st.c2} onPatch={o => setSt(prev => ({ ...prev, ...o }))} /></div>
               <div id="style-controls" className="lbl">Text size {scale}%</div>
               <input type="range" min="30" max="250" value={scale} onChange={(e) => setScale(+e.target.value)} />
               <div className="lbl">Outline {Math.round(st.sw * 100)}%</div>
@@ -1320,7 +1326,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
               <div className="lbl">Position X / Y (%) — or drag the caption on the video</div>
               <div className="f"><input type="number" min="0" max="100" value={Math.round(pos.x)} onChange={(e) => setPos({ ...pos, x: +e.target.value })} />
                 <input type="number" min="0" max="100" value={Math.round(pos.y)} onChange={(e) => setPos({ ...pos, y: +e.target.value })} />
-                <button className="btn ghost sm" onClick={async () => { if (await ask('Move the caption back to the default position (X 50%, Y 72%)? Position ranges in the style timeline are not changed.', 'Reset position')) setPos(p => ({ ...p, x: 50, y: 72 })); }}>Reset</button></div>
+                <button className="btn ghost sm" onClick={async () => { if (await ask('Move the caption back to the default position (X 50%, Y 72%)? Position ranges in the style timeline are not changed.', 'Reset position')) { setPos(p => ({ ...p, x: 50, y: 72 })); toast('Caption position reset'); } }}>Reset</button></div>
               <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => setStylePopup(true)}>Open style timeline</button><div className="lbl">Colours: text · highlight · outline{st.box ? ' · box' : ''}</div>
               <div className="f cf-colors">
                 <ColorField showLabel value={st.c1} onChange={(v) => upd('c1', v)} label="Text colour" />
@@ -1329,17 +1335,17 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                 {st.box && <ColorField showLabel value={st.box} onChange={(v) => upd('box', v)} label="Box colour" />}
               </div>
               <div className="chips">
-                <label className="chk">Text case <select value={st.textCase ?? (st.upper ? "upper" : "original")} onChange={e => upd("textCase", e.target.value)}><option value="original">Original</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label>
-                <label className="chk"><input type="checkbox" checked={st.dim} onChange={(e) => upd('dim', e.target.checked)} />Dim other words</label>
-                <label className="chk"><input type="checkbox" checked={st.glow} onChange={(e) => upd('glow', e.target.checked)} />Glow</label>
-                <label className="chk"><input type="checkbox" checked={!!st.hbox} onChange={(e) => upd('hbox', e.target.checked ? '#7C3AED' : null)} />Word highlight</label>
+                <label className="chk">Text case <select value={st.textCase ?? (st.upper ? "upper" : "original")} onChange={e => { upd("textCase", e.target.value); toast(`Text case: ${e.target.options[e.target.selectedIndex].text}`, 'info'); }}><option value="original">Original</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label>
+                <label className="chk"><input type="checkbox" checked={st.dim} onChange={(e) => { upd('dim', e.target.checked); toast(`Dim other words ${e.target.checked ? 'on' : 'off'}`, 'info'); }} />Dim other words</label>
+                <label className="chk"><input type="checkbox" checked={st.glow} onChange={(e) => { upd('glow', e.target.checked); toast(`Glow ${e.target.checked ? 'on' : 'off'}`, 'info'); }} />Glow</label>
+                <label className="chk"><input type="checkbox" checked={!!st.hbox} onChange={(e) => { upd('hbox', e.target.checked ? '#7C3AED' : null); toast(`Word highlight ${e.target.checked ? 'on' : 'off'}`, 'info'); }} />Word highlight</label>
                 {st.hbox && <ColorField value={st.hbox} onChange={(v) => upd('hbox', v)} label="Word highlight colour" />}
-                <label className="chk"><input type="checkbox" checked={!!st.box} onChange={(e) => upd('box', e.target.checked ? '#111111' : null)} />Box</label>
-                <label className="chk"><input type="checkbox" checked={!!st.italic} onChange={(e) => upd('italic', e.target.checked)} />Italic</label>
-                <label className="chk"><input type="checkbox" checked={!!st.underline} onChange={(e) => upd('underline', e.target.checked)} />Underline</label>
-                <label className="chk"><input type="checkbox" checked={!!st.strike} onChange={(e) => upd('strike', e.target.checked)} />Strikethrough</label>
+                <label className="chk"><input type="checkbox" checked={!!st.box} onChange={(e) => { upd('box', e.target.checked ? '#111111' : null); toast(`Caption box ${e.target.checked ? 'on' : 'off'}`, 'info'); }} />Box</label>
+                <label className="chk"><input type="checkbox" checked={!!st.italic} onChange={(e) => { upd('italic', e.target.checked); toast(`Italic ${e.target.checked ? 'on' : 'off'}`, 'info'); }} />Italic</label>
+                <label className="chk"><input type="checkbox" checked={!!st.underline} onChange={(e) => { upd('underline', e.target.checked); toast(`Underline ${e.target.checked ? 'on' : 'off'}`, 'info'); }} />Underline</label>
+                <label className="chk"><input type="checkbox" checked={!!st.strike} onChange={(e) => { upd('strike', e.target.checked); toast(`Strikethrough ${e.target.checked ? 'on' : 'off'}`, 'info'); }} />Strikethrough</label>
               </div>
-              <button className="btn ghost sm" onClick={async () => { if (await ask(`Reset this caption style to the original “${(STYLES.find((s) => s.id === st.id) || STYLES[0]).name}” look? Your custom font, colours, motion and spacing changes will be cleared. You can bring them back with Undo.`, 'Reset style')) setSt(STYLES.find((s) => s.id === st.id) || STYLES[0]); }}>Reset style</button>
+              <button className="btn ghost sm" onClick={async () => { if (await ask(`Reset this caption style to the original “${(STYLES.find((s) => s.id === st.id) || STYLES[0]).name}” look? Your custom font, colours, motion and spacing changes will be cleared. You can bring them back with Undo.`, 'Reset style')) { setSt(STYLES.find((s) => s.id === st.id) || STYLES[0]); toast('Style reset to its original look'); } }}>Reset style</button>
             </div>
           )}
 
@@ -1364,7 +1370,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           )}
         </section>
       </div>
-      {dialogs}{confirmation}{success && !wordPopup && !stylePopup && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
+      <ToastHost />{dialogs}{confirmation}{success && !wordPopup && !stylePopup && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
     </>
   );
 }

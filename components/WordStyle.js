@@ -1,6 +1,8 @@
 'use client';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { isPremium, premiumForWord, premiumArt } from '../lib/premium-motion';
+import { isPremium, premiumForWord, wordArtShapes } from '../lib/premium-motion';
+import { toast } from '../lib/toast';
+import MotionLook from './MotionLook';
 import { FONTS, ANIMS } from '../lib/styles';
 import { wordFont, wordText, wordDecoration, individualMotion, wordFx, wordFxCss } from '../lib/caption-render';
 import { ensureFonts } from '../lib/export';
@@ -15,7 +17,8 @@ export const toWordStyle = d => ({
     ...Object.fromEntries(['animation', 'background', 'borderColor', 'borderWidth', 'padding', 'radius'].map(k => [k, d[k]])),
     color: d.color || undefined, font: d.font || undefined, size: Number(d.size) || 100,
     shadow: d.shadow ?? undefined, textCase: d.textCase || undefined,
-    italic: d.italic, underline: d.underline, strike: d.strike, spacing: d.spacing, gap: d.gap
+    italic: d.italic, underline: d.underline, strike: d.strike, spacing: d.spacing, gap: d.gap,
+    pmA: d.pmA, pmB: d.pmB, pmArt: d.pmArt, emoji: d.emoji, emojiSize: d.emojiSize, emojiPos: d.emojiPos, emojiColor: d.emojiColor
 });
 // Only the options the user actually touched, so words keep the rest of their own styling.
 export const patchOf = (d, keys) => { const full = toWordStyle(d); return Object.fromEntries(keys.filter(k => k in full).map(k => [k, full[k]])); };
@@ -38,7 +41,7 @@ export function WordStylePanel({ draft, update, st, hindi }) {
     const [ask, confirmation] = useConfirm();
     const set = (k, v) => update({ ...draft, [k]: v });
     const shadow = draft.shadow ?? st.shadow ?? 0, spacing = draft.spacing ?? st.spacing ?? 0;
-    const RESET = { animation: '', background: '', borderWidth: 0, borderColor: '', padding: 0, radius: 0, color: '', font: '', size: 100, shadow: null, textCase: '', italic: undefined, underline: undefined, strike: undefined, spacing: undefined, gap: undefined };
+    const RESET = { animation: '', background: '', borderWidth: 0, borderColor: '', padding: 0, radius: 0, color: '', font: '', size: 100, shadow: null, textCase: '', italic: undefined, underline: undefined, strike: undefined, spacing: undefined, gap: undefined, pmA: undefined, pmB: undefined, pmArt: undefined, emoji: undefined, emojiSize: undefined, emojiPos: undefined, emojiColor: undefined };
     const custom = Object.keys(RESET).some(k => { const v = draft[k]; return v !== undefined && v !== null && v !== '' && v !== RESET[k]; });
     const gap = draft.gap ?? st.wordGap ?? 100;
     return (
@@ -48,6 +51,7 @@ export function WordStylePanel({ draft, update, st, hindi }) {
                 const bg = s.hbox || s.box || '';
                 const patch = { font: hindi && !FONTS[s.font]?.dev ? draft.font : s.font, color: s.box ? s.c1 : s.c2, textCase: s.upper ? 'upper' : 'original', animation: s.anim && s.anim !== 'none' ? s.anim : '', background: bg, padding: bg ? (s.hbox ? 8 : 6) : 0, radius: bg ? (s.hbox ? 20 : 10) : 0, shadow: s.shadow ?? 0 };
                 update({ ...draft, ...patch }, Object.keys(patch));
+                toast(`Quick style selected: ${s.name}`, 'info');
             }} />
             <details open className="cf-word-style"><summary>Text</summary><div className="cf-word-style-grid">
                 <Field label="Color" full><ColorField label="Text colour" value={draft.color || st.c2 || '#ffffff'} onChange={v => set('color', v)} /></Field>
@@ -62,6 +66,7 @@ export function WordStylePanel({ draft, update, st, hindi }) {
                 <div className="cf-field"><span className="cf-field-label">Animation</span><VisualPicker kind="motion" label="Animation" value={draft.animation || ''} onPick={v => set('animation', v)} hindi={hindi} /></div>
                 <Field label={`Shadow (${Math.round(shadow * 100)}%)`}><input type="range" min="0" max="30" value={Math.round(shadow * 100)} onChange={e => set('shadow', +e.target.value / 100)} /></Field>
             </div></details>
+            <MotionLook word value={draft} animId={isPremium(draft.animation || st.anim) ? (draft.animation || st.anim) : null} highlight={draft.color || st.c2} onPatch={o => update({ ...draft, ...o }, Object.keys(o))} />
             <details className="cf-word-style"><summary>Background &amp; border</summary><div className="cf-word-style-grid">
                 <Field label="Background" full><div className="cf-color-line"><ColorField label="Background colour" value={draft.background || '#000000'} onChange={v => set('background', v)} /><button type="button" className="btn ghost sm" onClick={() => set('background', '')}>Clear</button></div></Field>
                 <Field label="Border color" full><ColorField label="Border colour" value={draft.borderColor || '#ffffff'} onChange={v => set('borderColor', v)} /></Field>
@@ -96,7 +101,7 @@ export function WordsPreview({ rows, more = 0, label, empty, st, fname }) {
                         const ws = { t: w.t, style: w.style || {} }, font = wordFont(ws, fname), size = px * (ws.style.size || 100) / 100;
                         const m = w.on ? individualMotion({ s: MOTION_AT, e: 2.8, style: ws.style }, st, Math.max(elapsed, MOTION_AT)) : { scale: 1, opacity: 1, dx: 0, dy: 0 };
                         const d = wordDecoration(ws, size, st, w.on), sh = ws.style.shadow ?? st.shadow ?? 0;
-                        const id = premiumForWord(ws,st), width = Math.max(size,wordText(ws,st).length*size*.55), art = w.on && isPremium(id) ? premiumArt(id,Math.max(0,elapsed-MOTION_AT),0,0,width,size*1.15,size) : [];
+                        const width = Math.max(size,wordText(ws,st).length*size*.55), art = w.on ? wordArtShapes(ws,st,Math.max(0,elapsed-MOTION_AT),0,0,width,size*1.15,size) : [];
                         return <span key={k} style={{ display: 'inline-block', position: 'relative', isolation: 'isolate', marginLeft: k ? `${.25 * Math.max(0, Math.min(400, Number(w.style?.gap ?? st.wordGap ?? 100))) / 100}em` : 0, fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, ...wordFxCss(wordFx(ws, st), size), fontSize: size, color: ws.style.color || (w.on ? st.c2 : st.c1), opacity: (w.on ? 1 : .5) * (m.opacity ?? 1), transform: `translate(${(m.dx || 0) * size}px,${(m.dy || 0) * size}px) scale(${m.scale})`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: st.sw ? `${size * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: sh ? `0 ${size * sh}px ${size * sh * .6}px #0009` : 'none', outline: w.on ? '1px dashed #ffffff88' : undefined, outlineOffset: 3 }}>{art.length>0 && <svg aria-hidden="true" viewBox={`${-width/2} ${-size*.575} ${width} ${size*1.15}`} style={{position:'absolute',inset:0,width:'100%',height:'100%',overflow:'visible',zIndex:-1,pointerEvents:'none'}}>{art.map((a,j)=><polygon key={j} points={a.points.map(p=>p.join(',')).join(' ')} fill={a.color} opacity={a.opacity}/>)}</svg>}{wordText(ws, st)}</span>;
                     })}
                 </div>
