@@ -935,14 +935,11 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         try { await putLocal('cache', projectId + ':export', result); setSavedExport(result); }
         catch { setStorageNote('Export ready, but browser storage is full or unavailable. Download it before leaving.'); }
       }
-      // Mobile and background tabs need a fresh user gesture for reliable downloads.
-      // Keep the rendered blob available even if automatic download is blocked.
+      // Never download by itself: browsers block or silently drop downloads that are not started by a tap
+      // (especially in a background tab or on mobile). Keep the rendered video and show "Download now" instead.
       setExportOpen(true);
-      if (!document.hidden && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-        try { downloadExport(result); } catch { setExportOpen(true); }
-      }
       setProg(1);
-      toast('Export complete. Your captioned video is ready.');
+      toast('Video ready. Tap Download now to save it.');
     } catch (e) {
       if (job.signal.aborted) { setProg(0); setNote('Export cancelled. Your edits are safe.'); toast('Export cancelled. Your edits are safe.', 'info'); return; }
       console.error('[CaptionForge] Export Error:', e); setErr('Export failed: ' + friendlyError(e)); setExportError(friendlyError(e)); toast('Export failed. Open the message for details.', 'error');
@@ -1084,7 +1081,23 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   );
   const cachedExport = exportResult && exportResult.file === file && exportResult.signature === exportSignature ? exportResult : (projectId && savedExport?.projectId === projectId && savedExport.signature === exportSignature ? savedExport : null);
   const previousExport = exportResult?.file === file && exportResult?.blob?.size ? exportResult : (projectId && savedExport?.projectId === projectId && savedExport?.blob?.size ? savedExport : null);
+  // A video rendered in this session that the user has not downloaded yet -> "Download now". Once downloaded (or when it is an older export) -> "Previous download".
+  const pendingExport = exportResult?.file === file && exportResult?.blob?.size && cachedExport === exportResult && downloadedExport?.blob !== exportResult.blob ? exportResult : null;
+  const downloadLabel = previousExport && pendingExport && previousExport.blob === pendingExport.blob ? 'Download now' : 'Previous download';
   const closeExport = () => { setExportOpen(false); };
+  // Tell a user who switched tabs/apps that the video is waiting, and warn before leaving with an undownloaded video.
+  useEffect(() => {
+    if (!pendingExport) return;
+    const title = document.title;
+    const mark = () => { if (!document.title.startsWith('✅')) document.title = '✅ Video ready · ' + title.replace(/^✅ Video ready · /, ''); };
+    const unmark = () => { document.title = title.replace(/^✅ Video ready · /, ''); };
+    const onVis = () => { if (document.hidden) mark(); else unmark(); };
+    const onLeave = e => { e.preventDefault(); e.returnValue = ''; };
+    if (document.hidden) mark();
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('beforeunload', onLeave);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('beforeunload', onLeave); unmark(); };
+  }, [pendingExport]);
   useEffect(() => {
     if (!exportOpen) return;
     const escape = e => { if (e.key === 'Escape') setExportOpen(false); };
@@ -1104,7 +1117,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
             return <button type="button" key={q} disabled={exporting} aria-pressed={quality === q} className={'tab' + (quality === q ? ' on' : '')} onClick={() => { setQuality(q); setExportError(''); }}><strong>{q === 'original' ? 'Original' : q === 2160 ? '4K' : `${q}p`}</strong><small>{size.W} × {size.H}</small></button>;
           })}</div>
           <p className="mute">High quality MP4 · CRF 18 · original audio. Higher resolutions take longer.</p>
-          {exporting ? <div role="status" aria-live="polite"><p>{busy}</p><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div><p>{Math.min(99, Math.round(prog * 100))}%</p><ExportProgressWarning /><button type="button" className="btn ghost wide" onClick={closeExport}>Continue editing</button><button type="button" className="btn ghost wide export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></div> : cachedExport ? <><p role="status">Video is ready. Download it here without rendering again. On mobile, check Chrome Downloads or Files → Downloads.</p><p className="mute">{cachedExport.name} · {(cachedExport.blob.size / 1048576).toFixed(1)} MB</p><button className="btn wide" onClick={() => downloadExport(cachedExport)}>{downloadedExport?.blob === cachedExport.blob ? 'Download again' : 'Download video'}</button><button className="btn ghost wide" onClick={closeExport}>Back to editing</button></> : <><button className="btn wide" disabled={!!busy || !caps.length} onClick={exportMp4}>Export video</button>{(exportResult || savedExport) && <button className="btn ghost wide" onClick={() => downloadExport(exportResult || savedExport)}>Download previous export</button>}</>}
+          {exporting ? <div role="status" aria-live="polite"><p>{busy}</p><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div><p>{Math.min(99, Math.round(prog * 100))}%</p><ExportProgressWarning /><button type="button" className="btn ghost wide" onClick={closeExport}>Continue editing</button><button type="button" className="btn ghost wide export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></div> : cachedExport ? <><p role="status">{downloadedExport?.blob === cachedExport.blob ? 'Downloaded. You can download it again anytime without rendering again.' : 'Your video is ready. Tap Download now to save it to your device.'}</p><p className="mute">{cachedExport.name} · {(cachedExport.blob.size / 1048576).toFixed(1)} MB</p><button className="btn wide" onClick={() => downloadExport(cachedExport)}>{downloadedExport?.blob === cachedExport.blob ? 'Download again' : 'Download now'}</button><button className="btn ghost wide" onClick={closeExport}>Back to editing</button></> : <><button className="btn wide" disabled={!!busy || !caps.length} onClick={exportMp4}>Export video</button>{(exportResult || savedExport) && <button className="btn ghost wide" onClick={() => downloadExport(exportResult || savedExport)}>Download previous export</button>}</>}
           {exportError && <p role="alert" className="export-error">{exportError}</p>}
         </div>
       </div>}
@@ -1220,7 +1233,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           {compactTimeline && caps.length > 0 && <>
             <div className="cf-compact-caption-strip"><div className="cf-compact-caption-actions" role="group" aria-label="Caption editing">
               <button type="button" className="btn ghost sm" disabled={!!busy} title="Add at playhead" aria-label="Add at playhead" onClick={addAtPlayhead}>+ Add</button>
-              <button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button>{!busy && previousExport && <button type="button" className="btn ghost sm cf-previous-download" onClick={() => downloadExport(previousExport)}>Previous download</button>}<button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button>
+              <button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button>{!busy && previousExport && <button type="button" className={"btn sm cf-previous-download" + (downloadLabel === "Download now" ? "" : " ghost")} onClick={() => downloadExport(previousExport)}>{downloadLabel}</button>}<button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button>
             </div>
               <Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} /></div>
           </>}
@@ -1235,7 +1248,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           {busy && (
             <div className="busy" role="status" aria-live="polite"><div className="mute">{busy}</div><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div>{exporting && <><ExportProgressWarning /><button type="button" className="btn ghost sm export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></>}</div>
           )}
-          {!compactTimeline && !busy && previousExport && <button type="button" className="btn ghost sm cf-previous-download" onClick={() => downloadExport(previousExport)}>Previous download</button>}
+          {!compactTimeline && !busy && previousExport && <button type="button" className={"btn sm cf-previous-download" + (downloadLabel === "Download now" ? "" : " ghost")} onClick={() => downloadExport(previousExport)}>{downloadLabel}</button>}
           {err && !errorDismissed && <EditorNotice kind="error" text={err} onOpen={() => setErrorOpen(true)} onDismiss={() => setErrorDismissed(true)} />}
           {note && !noteDismissed && <EditorNotice text={note} onOpen={() => setNoteOpen(true)} onDismiss={() => setNoteDismissed(true)} />}
           {reviewWarnings.length > 0 && !reviewDismissed && <EditorNotice kind="warning" text={`${reviewWarnings.length} flagged entries · ${reviewWarnings.filter(w => w.omitted).length} not placed · Review recommended`} onOpen={() => setWarningOpen(true)} onDismiss={() => setReviewDismissed(true)} />}

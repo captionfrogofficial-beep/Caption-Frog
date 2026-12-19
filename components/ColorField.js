@@ -16,7 +16,7 @@ const PasteIcon = () => <Icon><path d="M9 4h6a1 1 0 0 1 1 1v2H8V5a1 1 0 0 1 1-1Z
 const CheckIcon = () => <Icon><path d="M5 12.5l4.5 4.5L19 7.5" /></Icon>;
 const WarnIcon = () => <Icon><path d="M12 8v5" /><path d="M12 16.5h.01" /><circle cx="12" cy="12" r="9" /></Icon>;
 
-export default function ColorField({ value, onChange, label = 'Colour', showLabel = false }) {
+export default function ColorField({ value, onChange, label = 'Colour', showLabel = false, paste: showPaste = true }) {
     const [text, setText] = useState(normHex(value) || String(value || ''));
     const [bad, setBad] = useState(false);
     const [done, setDone] = useState(''); // 'copy' | 'paste' | 'bad' while the icon shows its result
@@ -37,7 +37,7 @@ export default function ColorField({ value, onChange, label = 'Colour', showLabe
         try { await navigator.clipboard.writeText(h); flash('copy', `${label} copied`); }
         catch { flash('bad', 'Copy is blocked. Press Ctrl+C in the hex box.'); }
     };
-    const paste = async () => {
+    const pasteColour = async () => {
         try { const ok = commit(await navigator.clipboard.readText()); flash(ok ? 'paste' : 'bad', ok ? `${label} pasted` : 'Not a hex colour'); }
         catch { flash('bad', 'Paste is blocked. Press Ctrl+V in the hex box.'); }
     };
@@ -53,7 +53,7 @@ export default function ColorField({ value, onChange, label = 'Colour', showLabe
                 onBlur={() => { if (!commit(text)) { setText(normHex(value) || ''); setBad(false); } }}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(text); } }} />
             <button type="button" className={'cf-icon-btn' + (done === 'copy' ? ' is-done' : '')} onClick={copy} aria-label={`Copy ${label} hex code`} title="Copy hex code">{iconFor('copy', CopyIcon)}</button>
-            <button type="button" className={'cf-icon-btn' + (done === 'paste' ? ' is-done' : done === 'bad' ? ' is-bad' : '')} onClick={paste} aria-label={`Paste ${label} hex code`} title="Paste hex code">{iconFor('paste', PasteIcon)}</button>
+            {showPaste && (<button type="button" className={'cf-icon-btn' + (done === 'paste' ? ' is-done' : done === 'bad' ? ' is-bad' : '')} onClick={pasteColour} aria-label={`Paste ${label} hex code`} title="Paste hex code">{iconFor('paste', PasteIcon)}</button>)}
             <span className="cf-sr" role="status" aria-live="polite">{note}</span>
         </span>
     );
