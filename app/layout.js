@@ -6,12 +6,13 @@ import Script from 'next/script';
 const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 export const metadata = {
   metadataBase: new URL('https://www.captionfrog.com'),
-  title: { default: 'CaptionFrog – Free AI Video Caption & Subtitle Generator', template: '%s | CaptionFrog' },
-  description: 'Generate free AI captions for videos online. Edit animated subtitles in Hindi, English and Hinglish for Reels and Shorts. Export MP4 or SRT.',
+  title: { default: 'CaptionFrog – Free AI Video Caption Generator', template: '%s | CaptionFrog' },
+  description: 'CaptionFrog (Caption Frog) is a free AI video caption and subtitle generator. Create animated captions in Hindi, English and Hinglish. Export MP4 or SRT.',
   applicationName: 'CaptionFrog',
-  icons: { icon: [{ url: '/favicon.ico' }, { url: '/favicon-96.png', sizes: '96x96', type: 'image/png' }] },
-  openGraph: { siteName: 'CaptionFrog', type: 'website', locale: 'en_US' },
-  twitter: { card: 'summary' },
+  icons: { icon: [{ url: '/favicon-96.png', sizes: '96x96', type: 'image/png' }, { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' }, { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' }], apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }] },
+  manifest: '/site.webmanifest',
+  openGraph: { siteName: 'CaptionFrog', type: 'website', locale: 'en_US', images: [{ url: '/captionfrog-social.png', width: 1200, height: 630, alt: 'CaptionFrog' }] },
+  twitter: { card: 'summary_large_image', images: ['/captionfrog-social.png'] },
   robots: { index: true, follow: true },
 };
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: [{ media: '(prefers-color-scheme: dark)', color: '#111216' }, { media: '(prefers-color-scheme: light)', color: '#f8f7f5' }] };

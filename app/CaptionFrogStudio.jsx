@@ -1,4 +1,5 @@
 'use client';
+import PublicNav from '../components/PublicNav';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { captionLayout, captionMotion, wordScale, wordFonts, styleAt, rangeFonts, individualMotion, wordDecoration, wordFx, wordFxCss } from '../lib/caption-render';
 import { STYLES, FONTS, ANIMS, FRAMES, FITS, STYLE_GROUPS, matchesStyleGroup } from '../lib/styles';
@@ -1043,11 +1044,11 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
 
 
   const header = (
-    <header className={"top" + (editorVisible ? " editor-top" : "") + (!editorVisible && uploadBar ? " has-upload" : "")}>
+    <header className={"top" + (editorVisible ? " editor-top" : "") + (!editorVisible && uploadBar ? " has-upload" : "") + (!editorVisible ? " cf-public-top" : "")}>
       <span className="brand"><i className="logo" />CaptionFrog</span>
       {editorVisible && <div className="nav-preview-controls"><select className="nav-frame" aria-label="Video frame" title="Video frame" value={frameId} onChange={e => setFrameId(e.target.value)}>{FRAMES.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select><button className="btn ghost sm" title={largePreview ? "Compact preview" : "Large preview"} aria-label={largePreview ? "Compact preview" : "Large preview"} aria-pressed={largePreview} onClick={() => setLargePreview(v => !v)}><HeaderIcon name={largePreview ? "minimize" : "expand"} /></button><button className="btn ghost sm mobile-preview-toggle" title={previewHidden ? "Show video" : "Hide video"} aria-label={previewHidden ? "Show video" : "Hide video"} aria-expanded={!previewHidden} onClick={() => setPreviewHidden(v => !v)}><HeaderIcon name={previewHidden ? "eye" : "eyeOff"} /></button></div>}
       <div className="row tight top-actions">
-        <ThemeToggle />{!editorVisible && <a className="btn ghost sm" href="/features">Features</a>}<button className="btn ghost sm feedback-trigger" onClick={() => { openFeedback(editorVisible ? 'editor' : 'home'); }}>Feedback</button>
+        <ThemeToggle /><button className="btn ghost sm feedback-trigger" onClick={() => { openFeedback(editorVisible ? 'editor' : 'home'); }}>Feedback</button>
         {editorVisible && <>
 
 
@@ -1077,7 +1078,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
       {editorVisible && <div className="cf-editor-nav"><button type="button" className="cf-back" disabled={!!busy} onClick={leaveProject}>← Home</button><button type="button" className="cf-reset" disabled={!!busy} onClick={resetEditing}>Reset</button><div className="cf-mobile-global" role="group" aria-label="Project history"><button type="button" className="ib" disabled={!hist.past.length} onClick={undo} title="Undo project edit" aria-label="Undo project edit"><HeaderIcon name="undo" /></button><button type="button" className="ib" disabled={!hist.future.length} onClick={redo} title="Redo project edit" aria-label="Redo project edit"><HeaderIcon name="redo" /></button></div><span className="cf-current-file" title={file?.name}>{file?.name}</span><button type="button" className="cf-new" disabled={!!busy} onClick={browseVideo}>+ New video</button></div>}
       {!editorVisible && <div className="cf-upload-bar" aria-hidden={!uploadBar}><button type="button" className="cf-upload-bar-btn" tabIndex={uploadBar ? 0 : -1} disabled={!!busy} onClick={browseVideo}>+ Upload video</button></div>}
       <input ref={newInput} type="file" accept="video/*" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; const choice = homePick.current; homePick.current = null; selectVideo(f, choice); }} />
-    </header>
+      {!editorVisible && <PublicNav current="/" />}</header>
   );
   const cachedExport = exportResult && exportResult.file === file && exportResult.signature === exportSignature ? exportResult : (projectId && savedExport?.projectId === projectId && savedExport.signature === exportSignature ? savedExport : null);
   const previousExport = exportResult?.file === file && exportResult?.blob?.size ? exportResult : (projectId && savedExport?.projectId === projectId && savedExport?.blob?.size ? savedExport : null);
@@ -1144,8 +1145,8 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         <section className="cf-intro">
           <div className="cf-copy">
             <span className="cf-kicker">✦ THE FREE CAPTION STUDIO</span>
-            <h1>Free AI captions for <em>your videos.</em></h1>
-            <p>Generate automatic video subtitles in Hindi, English and Hinglish. Edit every word, add animated captions and export MP4 or SRT for Instagram Reels and YouTube Shorts. Every word matters.</p>
+            <h1>CaptionFrog – <em>Free AI captions.</em></h1>
+            <p>CaptionFrog (Caption Frog) is a free AI video caption generator. Create automatic subtitles in Hindi, English and Hinglish, edit every word and export animated captions as MP4 or SRT for Reels and Shorts.</p>
             <div className="cf-tags"><span>Hindi + Hinglish</span><span>Word-level motion</span><span>Free editor</span></div>
             {busy && <p role="status">{busy}</p>}{storageNote && <p role="alert">{storageNote}</p>}
             <div className="drop" onClick={browseVideo} aria-busy={!!importName} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); selectVideo(e.dataTransfer.files[0]); }}>
@@ -1176,6 +1177,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
         <section className="cf-workflow"><span className="cf-kicker">FROM VIDEO TO READY-TO-SHARE</span><h2>How to add captions to a video.</h2><div>{[['01', 'Choose your look', 'Browse a caption collection or a font on this page, tap a style you love, then upload your video. It opens in the editor with that look already applied. Prefer to start from your video? Upload first and pick a style in the Style tab.'], ['02', 'Create and customize', 'Generate captions in Hindi, English or Hinglish, translate them, then fine-tune every word, timing, colour, font and motion.'], ['03', 'Export and share', 'Download an MP4 with captions burned in, or an SRT file. Pick a frame made for Reels, Shorts and other platforms.']].map(([n, t, d]) => <article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div><button type="button" className="upload-cta" disabled={!!busy} onClick={e => { e.stopPropagation(); browseVideo(); }}>Start creating →</button></section>
         <section className="cf-benefits"><span className="cf-kicker">MORE THAN AUTO CAPTIONS</span><h2>Why choose CaptionFrog?</h2><p>CaptionFrog is a free online video caption editor for creators. Customize subtitle timing, translate captions and prepare videos for social media.</p><div className="cf-benefit-grid">{[['01', 'Make every word yours', 'Edit individual words, timing, colours, outlines and motion.'], ['02', 'Speak your audience’s language', 'Generate original, Hinglish and translated captions.'], ['03', 'Create once, share anywhere', 'Export MP4 or SRT and choose a frame for your platform.'], ['04', 'Pick up where you left off', 'Resume locally saved projects on the same browser and device.'], ['05', 'Find your signature look', 'Choose from expressive typography, animated presets and dedicated Hindi caption styles.'], ['06', 'Free to create', 'Use the free editor and optionally support its development.']].map(([n, t, d]) => <article key={n}><div className="cf-benefit-icon" aria-hidden="true">{["✦", "文", "↗", "▣", "Aa", "♡"][Number(n) - 1]}</div><span className="cf-benefit-number">{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div></section>
         <DonateCard />
+        <footer aria-label="CaptionFrog information" className="cf-section-head"><a href="/about">About CaptionFrog</a><a href="/features">Caption generator features</a></footer>
       </main>
       <ToastHost />{dialogs}{confirmation}{catModal && <StyleCategoryModal category={{ id: catModal.id, label: catModal.label, styles: catModal.list, hindi: catModal.id === 'hindi' }} onClose={() => setCatModal(null)} onPick={st => { const cat = catModal; chooseHome({ kind: 'style', style: st, label: st.name, lang: cat.id === 'hindi' ? 'hi' : 'hinglish' }); }} />}{homeChoice && <UploadPrompt choice={homeChoice} busy={busy} error={uploadHelp} onCancel={() => { homePick.current = null; setUploadHelp(''); setHomeChoice(null); }} onUpload={() => openPicker(homeChoice)} />}{success && !wordPopup && !stylePopup && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
     </>
@@ -1326,7 +1328,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                 })}
               </div>
               <div className="gallery-heading"><div className="lbl">Animation</div><button type="button" className="gallery-pause" aria-pressed={motionPaused} onClick={() => setMotionPaused(v => !v)}>{motionPaused ? 'Play previews' : 'Pause previews'}</button></div>
-              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.map(([v, n]) => <button type="button" key={v} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { upd('anim', v); setMotionReplay(k => k + 1); toast(`Animation changed: ${n}`); }}><span className="motion-stage" aria-hidden="true">{isPremium(v) ? <CaptionStylePreview s={STYLES.find(s=>s.anim===v)} /> : <span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span>}</span><small>{n}</small></button>)}</div>
+              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.map(([v, n]) => <button type="button" key={v} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { upd('anim', v); setMotionReplay(k => k + 1); toast(`Animation changed: ${n}`); }}><span className="motion-stage" aria-hidden="true">{isPremium(v) ? <CaptionStylePreview s={STYLES.find(s => s.anim === v)} /> : <span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span>}</span><small>{n}</small></button>)}</div>
               <div className="cf-motion-look cf-style-panel"><div className="lbl">{isPremium(st.anim) ? 'Motion graphic · colours & emoji' : 'Emoji sticker'}</div><MotionLook value={st} animId={isPremium(st.anim) ? st.anim : null} highlight={st.c2} onPatch={o => setSt(prev => ({ ...prev, ...o }))} /></div>
               <div id="style-controls" className="lbl">Text size {scale}%</div>
               <input type="range" min="30" max="250" value={scale} onChange={(e) => setScale(+e.target.value)} />

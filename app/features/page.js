@@ -1,10 +1,10 @@
-import ThemeToggle from '../../components/ThemeToggle';
+import PublicHeader from '../../components/PublicHeader';
 import SmoothAnchors from '../../components/SmoothAnchors';
 import { STYLES, FONTS, ANIMS, STYLE_GROUPS } from '../../lib/styles';
 import { LANGS } from '../../lib/languages';
 import './features.css';
 
-export const metadata = { title: 'AI Caption Generator Features', description: 'Explore automatic subtitles, word-level editing, animated caption styles, timeline controls and MP4 or SRT export in CaptionFrog.', alternates: { canonical: '/features' }, openGraph: { title: 'AI Caption Generator Features | CaptionFrog', description: 'Explore automatic subtitles, animated captions and video export.', url: '/features' } };
+export const metadata = { title: 'AI Caption Generator Features', description: 'Explore automatic subtitles, word-level editing, animated caption styles, timeline controls and MP4 or SRT export in CaptionFrog.', alternates: { canonical: '/features' }, openGraph: { title: 'AI Caption Generator Features | CaptionFrog', description: 'Explore automatic subtitles, animated captions and video export.', url: '/features', siteName: 'CaptionFrog', type: 'website', images: [{ url: '/captionfrog-social.png', width: 1200, height: 630, alt: 'CaptionFrog AI caption generator' }] } };
 
 const W = ({ t }) => t.split(' ').map((w, i) => <span key={i} style={{ '--i': i }}>{w}</span>);
 
@@ -36,12 +36,12 @@ const FEATURES = [
 export default function FeaturesPage() {
   return (<div className="fx">
     <SmoothAnchors />
-    <header className="top"><a className="brand cf-brand-link" href="/"><i className="logo" />CaptionFrog</a><div className="row tight top-actions"><ThemeToggle /><a className="btn ghost sm" href="/">← Home</a></div></header>
+    <PublicHeader current="/features" />
     <main>
       <section className="fx-hero">
         <small>EVERYTHING INSIDE · FREE</small>
-        <h1>AI video caption <em>generator features.</em></h1>
-        <p>Explore automatic subtitles, animated caption styles, word editing and video export in the free CaptionFrog editor.</p>
+        <h1>CaptionFrog <em>caption generator features.</em></h1>
+        <p>Explore automatic subtitles, animated caption styles, word editing and video export in CaptionFrog (Caption Frog), the free AI video caption editor.</p>
         <p className="fx-demo" aria-hidden="true"><W t="MAKE EVERY WORD COUNT" /></p>
         <a className="btn" href="/">Start creating →</a>
       </section>
@@ -51,7 +51,7 @@ export default function FeaturesPage() {
         <div className="fx-visual" aria-hidden="true">{visual}</div>
       </section>)}
       <section className="fx-keys"><h2>Keyboard friendly</h2><dl>{[['← →', 'Move the focused timeline playhead'], ['Enter', 'Apply a typed caption time'], ['Esc', 'Close an open popup'], ['Tab', 'Move between controls']].map(([k, d]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{d}</dd></div>)}</dl></section>
-      <section className="fx-hero"><h2>Ready to try it?</h2><p>Upload a video and make your first caption.</p><a className="btn" href="/">Upload a video →</a></section>
+      <section className="fx-hero"><h2>Ready to try it?</h2><p>Upload a video and make your first caption.</p><a className="btn" href="/">Upload a video →</a><p><a href="/about">About CaptionFrog</a></p></section>
     </main>
   </div>);
 }
