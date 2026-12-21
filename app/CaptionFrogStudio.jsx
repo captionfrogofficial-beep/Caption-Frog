@@ -229,7 +229,7 @@ function captionIssues(caps, duration) {
 }
 
 // One editable caption row. Keeps its own text while typing, so spaces and punctuation are never swallowed.
-function CapRow({ cap, i, active, activeWord = -1, issues = [], onSelect, onPlay, clipPlaying, onText, onTime, onSplit, onMerge, onDel, onAdd, onLock, isLast, onUndo, canUndo, onRedo, canRedo }) {
+function CapRow({ cap, i, active, picked = false, activeWord = -1, issues = [], onSelect, onPlay, clipPlaying, onText, onTime, onSplit, onMerge, onDel, onAdd, onLock, isLast, onUndo, canUndo, onRedo, canRedo }) {
   const ext = capText(cap);
   const [txt, setTxt] = useState(ext);
   const inputRef = useRef(null);
@@ -253,7 +253,7 @@ function CapRow({ cap, i, active, activeWord = -1, issues = [], onSelect, onPlay
       onBlur={(e) => { const n = parseFloat(e.target.value); if (!Number.isFinite(n)) { e.target.value = String(val); toast('Enter a valid time.', 'error'); } else if (n !== val) { onTime(i, which === 'start' ? n : cap.start, which === 'end' ? n : cap.end); e.target.value = String(val); } }} />
   );
   return (
-    <div data-cap={i} className={'crow' + (active ? ' live' : '') + (issues.length || cap.words.some(w => w.uncertain) ? ' needs-review' : '')}>
+    <div data-cap={i} className={'crow' + (active ? ' live' : '') + (picked ? ' picked' : '') + (issues.length || cap.words.some(w => w.uncertain) ? ' needs-review' : '')}>
       <div className="crow-top">
         <span className="cn">{i + 1}</span>{timeIn(cap.start, 'start')}<span className="mute">→</span>{timeIn(cap.end, 'end')}
         <span className="grow" />
@@ -1003,6 +1003,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     });
     return () => cancelAnimationFrame(frame);
   }, [ci, panel, compactTimeline, editorVisible]);
+  useEffect(() => { if (playing && sel >= 0 && ci !== sel) setSel(-1); }, [ci, playing]); // eslint-disable-line react-hooks/exhaustive-deps
   const [wordPopup, setWordPopup] = useState(false);
   const [stylePopup, setStylePopup] = useState(false);
   const styleDialog = useRef(null);
@@ -1302,11 +1303,11 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                 </>} /></div>
           </>}
           {capModal !== null && caps[capModal] && <dialog className="cf-word-dialog cf-cap-modal" aria-label="Edit caption" ref={el => { if (el && !el.open) el.showModal(); }} onCancel={e => { e.preventDefault(); setCapModal(null); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Edit caption</strong><button type="button" className="btn ghost sm" onClick={() => setCapModal(null)}>× Close</button></div><CapRow cap={caps[capModal]} key={capModal} i={capModal} issues={liveIssues[capModal]} active isLast={capModal === caps.length - 1}
-            clipPlaying={playing && clipIndex === capModal} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[capModal]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); toast(locked ? 'Caption unlocked.' : 'Caption locked.'); }} onUndo={() => { if (rowAvailable(capModal, false)) { rowStep(capModal, false); toast('Undo done.', 'info'); } }} onRedo={() => { if (rowAvailable(capModal, true)) { rowStep(capModal, true); toast('Redo done.', 'info'); } }} canUndo={rowAvailable(capModal, false)} canRedo={rowAvailable(capModal, true)} /></div></dialog>}
+                      clipPlaying={playing && clipIndex === capModal} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[capModal]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); toast(locked ? 'Caption unlocked.' : 'Caption locked.'); }} onUndo={() => { if (rowAvailable(capModal, false)) { rowStep(capModal, false); toast('Undo done.', 'info'); } }} onRedo={() => { if (rowAvailable(capModal, true)) { rowStep(capModal, true); toast('Redo done.', 'info'); } }} canUndo={rowAvailable(capModal, false)} canRedo={rowAvailable(capModal, true)} /></div></dialog>}
           {wordPopup && <dialog ref={wordDialog} className="cf-word-dialog" aria-label="Edit words" onCancel={e => { e.preventDefault(); closeWordPopup(); }}>
             <div className="cf-word-dialog-body">
               <div className="cf-word-dialog-header"><strong>Edit words</strong><button type="button" className="btn ghost sm" aria-label="Close word editor" autoFocus onClick={closeWordPopup}>× Close</button></div>
-              {success && <div className="cf-action-success cf-dialog-success" role="status">✓ {success}</div>}<WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onOpenCaption={(a, b) => { setWordPopup(false); openCap(a, b); }} onSuccess={(message, keepOpen) => { notifySuccess(message); if (!keepOpen) setWordPopup(false); }} disabled={!!busy} />
+              {success && <div className="cf-action-success cf-dialog-success" role="status">✓ {success}</div>}<WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onOpenCaption={(a,b) => { setWordPopup(false); openCap(a,b); }} onSuccess={(message, keepOpen) => { notifySuccess(message); if (!keepOpen) setWordPopup(false); }} disabled={!!busy} />
             </div>
           </dialog>}
 
@@ -1347,9 +1348,10 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
               {caps.length ? (
                 <>
                   <div className="row tight"><button className="btn ghost sm" onClick={() => onAdd(-1)}>+ Add at start</button><span className="mute">{caps.length} captions · edit text, times, split or merge</span></div>
+                  <div className="cf-hl-legend" aria-label="Highlight colours"><span><i className="dot play" />Orange: playing now (white line)</span><span><i className="dot pick" />Blue: selected by you</span>{sel >= 0 && <button type="button" className="btn ghost sm" onClick={() => setSel(-1)}>Clear blue</button>}</div>
                   {liveIssues.some(items => items.length) && <div className="live-review review-summary" role="status"><strong className="review-heading"><span aria-hidden="true">⚠</span> {liveIssues.filter(items => items.length).length} captions need timing review</strong><div>Check the highlighted captions below. Edit their times to resolve the warnings.</div></div>}
                   {caps.map((c, i) => (
-                    <CapRow key={i} cap={c} i={i} issues={liveIssues[i]} activeWord={i === ci ? activeWord : -1} active={i === ci || i === sel} isLast={i === caps.length - 1}
+                    <CapRow key={i} cap={c} i={i} issues={liveIssues[i]} activeWord={i === ci ? activeWord : -1} active={i === ci} picked={i === sel} isLast={i === caps.length - 1}
                       clipPlaying={playing && clipIndex === i} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[i]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); toast(locked ? 'Caption unlocked.' : 'Caption locked.'); }} onUndo={() => { if (rowAvailable(i, false)) { rowStep(i, false); toast('Undo done.', 'info'); } }} onRedo={() => { if (rowAvailable(i, true)) { rowStep(i, true); toast('Redo done.', 'info'); } }} canUndo={rowAvailable(i, false)} canRedo={rowAvailable(i, true)} />
                   ))}
                 </>

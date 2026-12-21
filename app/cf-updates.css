@@ -47,7 +47,7 @@
 .cf-tlz-side.right { justify-content: flex-end; }
 
 @media (max-width: 900px) {
-  /* Mobile: [ + Add Â· Edit words ]  [ âˆ’ 1.0Ã— + ]  [ Style timeline ] on one line under the video. */
+  /* Mobile: [ + Add · Edit words ]  [ − 1.0× + ]  [ Style timeline ] on one line under the video. */
   .app .cf-tlz-bar.with-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -88,3 +88,40 @@
 .cf-word-track {
   touch-action: pan-x pan-y;
 }
+
+/* Caption editor: blue = caption you selected, orange = caption under the white playhead. */
+.crow.picked {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.12);
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.6);
+}
+.crow.picked .cn {
+  background: #3b82f6;
+  color: #fff;
+  font-weight: 800;
+}
+.crow.live.picked {
+  border-color: #f5a524;
+  background: rgba(255, 190, 40, 0.13);
+  box-shadow: 0 0 0 2px #3b82f6;
+}
+.crow.live.picked .cn { background: #f5a524; color: #2a1a00; }
+.cf-hl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 6px 0 2px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.cf-hl-legend .dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.cf-hl-legend .dot.play { background: #f5a524; }
+.cf-hl-legend .dot.pick { background: #3b82f6; }
