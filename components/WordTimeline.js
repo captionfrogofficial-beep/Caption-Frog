@@ -10,7 +10,7 @@ const DEV = /[\u0900-\u097f]/;
 const key = (a, b) => a + ':' + b;
 const isStyled = s => Object.entries(s || {}).some(([k, x]) => x !== undefined && x !== null && x !== '' && (k === 'gap' || k === 'lineGap' ? x !== 100 : x !== 0 && !(k === 'size' && x === 100)));
 
-export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disabled, st, fname, onSuccess }) {
+export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disabled, st, fname, onSuccess, onOpenCaption }) {
     const [ask, confirmation] = useConfirm();
     const {ref: wordScroll, zoom, change} = useTimelineZoom();
     const [selected, setSelected] = useState(null), [message, setMessage] = useState(''), [newWord, setNewWord] = useState(''), [done, setDone] = useState('');
@@ -116,7 +116,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
         </div>}
 
         {!multi && w && <div className="cf-word-fields" key={`${i}:${j}`}>
-            <label>Word<input className="capin" value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} /></label>
+            <button type="button" className="btn ghost sm" onClick={async () => { if (!dirty() || await ask('Open caption and discard unsaved word changes?', 'Open caption')) onOpenCaption?.(i,j); }}>Open caption editor</button><label>Word<input className="capin" value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} /></label>
             <label>Start (sec)<input className="capin" type="number" step="0.01" value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} /></label>
             <label>End (sec)<input className="capin" type="number" step="0.01" value={draft.end} onChange={e => setDraft({ ...draft, end: e.target.value })} /></label>
             <WordStylePanel draft={draft} update={update} st={st} hindi={hindi} />

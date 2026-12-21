@@ -952,7 +952,10 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const [sel, setSel] = useState(-1);
   const [compactTimeline, setCompactTimeline] = useState(false);
   const [capModal, setCapModal] = useState(null);
-  const openCap = i => {
+  const openCap = (i, j) => {
+    if (!capsRef.current[i]) return;
+    setSel(i);
+    seek(capsRef.current[i].words[j]?.s ?? capsRef.current[i].start);
     if (window.matchMedia('(max-width: 900px)').matches) { setCapModal(i); return; }
     setPanel('caps');
     setTimeout(() => {
@@ -960,7 +963,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
       if (!row) return;
       let box = row.parentElement;
       while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-      if (box && box !== document.body && box !== document.documentElement) box.scrollTo({ top: box.scrollTop + row.getBoundingClientRect().top - box.getBoundingClientRect().top - 8, behavior: 'smooth' });
+      if (box && box !== document.body && box !== document.documentElement) box.scrollTo({ top: box.scrollTop + row.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - row.offsetHeight) / 2, behavior: 'smooth' });
       else row.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }, 120);
   };
@@ -1252,12 +1255,12 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
             </div>
               <Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} onOpen={openCap} /></div>
           </>}
-          {compactTimeline && capModal !== null && caps[capModal] && <dialog className="cf-word-dialog cf-cap-modal" aria-label="Edit caption" ref={el => { if (el && !el.open) el.showModal(); }} onCancel={e => { e.preventDefault(); setCapModal(null); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Edit caption</strong><button type="button" className="btn ghost sm" onClick={() => setCapModal(null)}>× Close</button></div><CapRow cap={caps[capModal]} i={capModal} issues={liveIssues[capModal]} active isLast={capModal === caps.length - 1}
+          {capModal !== null && caps[capModal] && <dialog className="cf-word-dialog cf-cap-modal" aria-label="Edit caption" ref={el => { if (el && !el.open) el.showModal(); }} onCancel={e => { e.preventDefault(); setCapModal(null); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Edit caption</strong><button type="button" className="btn ghost sm" onClick={() => setCapModal(null)}>× Close</button></div><CapRow cap={caps[capModal]} key={capModal} i={capModal} issues={liveIssues[capModal]} active isLast={capModal === caps.length - 1}
                       clipPlaying={playing && clipIndex === capModal} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[capModal]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); }} onUndo={() => rowStep(capModal, false)} onRedo={() => rowStep(capModal, true)} canUndo={rowAvailable(capModal, false)} canRedo={rowAvailable(capModal, true)} /></div></dialog>}
           {wordPopup && <dialog ref={wordDialog} className="cf-word-dialog" aria-label="Edit words" onCancel={e => { e.preventDefault(); closeWordPopup(); }}>
             <div className="cf-word-dialog-body">
               <div className="cf-word-dialog-header"><strong>Edit words</strong><button type="button" className="btn ghost sm" aria-label="Close word editor" autoFocus onClick={closeWordPopup}>× Close</button></div>
-              {success && <div className="cf-action-success cf-dialog-success" role="status">✓ {success}</div>}<WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onSuccess={(message, keepOpen) => { notifySuccess(message); if (!keepOpen) setWordPopup(false); }} disabled={!!busy} />
+              {success && <div className="cf-action-success cf-dialog-success" role="status">✓ {success}</div>}<WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onOpenCaption={(a,b) => { setWordPopup(false); openCap(a,b); }} onSuccess={(message, keepOpen) => { notifySuccess(message); if (!keepOpen) setWordPopup(false); }} disabled={!!busy} />
             </div>
           </dialog>}
 
@@ -1343,9 +1346,9 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                 })}
               </div>
               <div className="gallery-heading"><div className="lbl">Animation</div><button type="button" className="gallery-pause" aria-pressed={motionPaused} onClick={() => setMotionPaused(v => !v)}>{motionPaused ? 'Play previews' : 'Pause previews'}</button></div>
-              {isPremium(st.anim) && <p className="mute">This graphic style has its own motion. Choose a non-graphic caption style to change the animation.</p>}
-              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.filter(([v]) => !isPremium(v)).map(([v, n]) => <button type="button" key={v} disabled={isPremium(st.anim)} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { upd('anim', v); setMotionReplay(k => k + 1); toast(`Animation changed: ${n}`); }}><span className="motion-stage" aria-hidden="true">{isPremium(v) ? <CaptionStylePreview s={STYLES.find(s => s.anim === v)} /> : <span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span>}</span><small>{n}</small></button>)}</div>
-              <div className="cf-motion-look cf-style-panel"><div className="lbl">{isPremium(st.anim) ? 'Motion graphic · colours & emoji' : 'Emoji sticker'}</div><MotionLook value={st} animId={isPremium(st.anim) ? st.anim : null} highlight={st.c2} onPatch={o => setSt(prev => ({ ...prev, ...o }))} /></div>
+              {isPremium(st.graphicAnim || st.anim) && <p className="mute">Change animation without replacing the graphic design.</p>}
+              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.filter(([v]) => !isPremium(v)).map(([v, n]) => <button type="button" key={v} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { setSt(prev => ({ ...prev, graphicAnim: prev.graphicAnim || (isPremium(prev.anim) ? prev.anim : undefined), anim: v })); setMotionReplay(k => k + 1); toast(`Animation changed: ${n}`); }}><span className="motion-stage" aria-hidden="true">{isPremium(v) ? <CaptionStylePreview s={STYLES.find(s => s.anim === v)} /> : <span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span>}</span><small>{n}</small></button>)}</div>
+              <div className="cf-motion-look cf-style-panel"><div className="lbl">{isPremium(st.graphicAnim || st.anim) ? 'Motion graphic · colours & emoji' : 'Emoji sticker'}</div><MotionLook value={st} animId={isPremium(st.graphicAnim || st.anim) ? (st.graphicAnim || st.anim) : null} highlight={st.c2} onPatch={o => setSt(prev => ({ ...prev, ...o }))} /></div>
               <div id="style-controls" className="lbl">Text size {scale}%</div>
               <input type="range" min="30" max="250" value={scale} onChange={(e) => setScale(+e.target.value)} />
               <div className="lbl">Outline {Math.round(st.sw * 100)}%</div>

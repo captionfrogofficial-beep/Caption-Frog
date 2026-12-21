@@ -13,20 +13,24 @@ export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onE
     };
     const startScrub = e => {
         if (e.button !== 0 || !e.isPrimary) return;
+        if (e.pointerType === 'touch' && e.currentTarget === track.current && zoom > 1) return;
         e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); scrub(e);
     };
-    const tap = (e, i) => {
+    const tap = (e, i, j) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        const pointer = e.pointerId;
         const x = e.clientX, y = e.clientY;
-        const done = u => { window.removeEventListener('pointerup', done); window.removeEventListener('pointercancel', done); if (u.type === 'pointerup' && Math.hypot(u.clientX - x, u.clientY - y) < 6) setTimeout(() => onOpen?.(i)); };
+        const done = u => { if (u.pointerId !== pointer) return; window.removeEventListener('pointerup', done); window.removeEventListener('pointercancel', done); if (u.type === 'pointerup' && Math.hypot(u.clientX - x, u.clientY - y) < 6) setTimeout(() => onOpen?.(i, j)); };
         window.addEventListener('pointerup', done); window.addEventListener('pointercancel', done);
     };
     const pct = (v) => `${(v / duration) * 100}%`;
 
     const drag = (e, i, mode) => {
+        if (!e.isPrimary || e.button !== 0) return;
         e.preventDefault(); e.stopPropagation(); onSelect(i);
         const W = track.current.getBoundingClientRect().width, x0 = e.clientX, g = 'tl' + Date.now();
-        const mv = (m) => onEdit(i, mode, ((m.clientX - x0) / W) * duration, g);
-        const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+        const mv = (m) => { if (m.pointerId === e.pointerId) onEdit(i, mode, ((m.clientX - x0) / W) * duration, g); };
+        const up = u => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
         window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     };
 
@@ -38,9 +42,9 @@ export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onE
             onPointerDown={startScrub} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e); }}>
             {caps.map((c, i) => (
                 <div key={i} className={'tlb' + (i === sel ? ' on' : '') + (c.words.some(w => w.uncertain) ? ' needs-review' : '')} style={{ left: pct(c.start), width: pct(c.end - c.start) }}
-                    onPointerDown={e => { onSelect(i); tap(e, i); if (e.shiftKey) drag(e, i, 'm'); }} title={c.words.map((w) => w.t).join(' ')}>
+                    onPointerDown={e => { e.stopPropagation(); if (!e.isPrimary || e.button !== 0) return; if (e.shiftKey) drag(e, i, 'm'); else tap(e, i); }} title={c.words.map((w) => w.t).join(' ')}>
                     <span className="tlh l" onPointerDown={(e) => drag(e, i, 'l')} />
-                    <span className="tl-move" title="Drag to move caption" onPointerDown={e => drag(e, i, 'm')}>⋮</span><span className="tlt">{c.words.map((w) => w.t).join(' ')}</span>
+                    <span className="tl-move" title="Drag to move caption" onPointerDown={e => drag(e, i, 'm')}>⋮</span><span className="tlt">{c.words.map((w,j) => <span key={j} onPointerDown={e => { if (e.shiftKey) return; e.stopPropagation(); tap(e,i,j); }}>{w.t}{j < c.words.length-1 ? " " : ""}</span>)}</span>
                     <span className="tlh r" onPointerDown={(e) => drag(e, i, 'r')} />
                 </div>
             ))}

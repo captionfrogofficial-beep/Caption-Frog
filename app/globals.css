@@ -16282,3 +16282,8 @@ dialog[open],
 .cf-word-track.cf-word-zoom { touch-action: pan-x; flex-wrap: nowrap; overflow-x: auto; }
 .cf-word-track.cf-word-zoom button { flex: 0 0 auto; min-width: calc(64px * var(--word-zoom, 1)); max-width: none; }
 .cf-tlz-scroll { touch-action: pan-x; }
+
+/* Keep the zoom controls centered and allow native horizontal touch scrolling. */
+.cf-tlz-bar { justify-content: center; }
+.cf-tlz-scroll > .tl { touch-action: pan-x; }
+.cf-tlz-scroll .tlh, .cf-tlz-scroll .tl-move, .cf-tlz-scroll .tl-playhead-grip { touch-action: none; }
