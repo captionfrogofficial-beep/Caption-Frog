@@ -239,7 +239,7 @@ function CapRow({ cap, i, active, issues = [], onSelect, onPlay, clipPlaying, on
       onBlur={(e) => { const n = parseFloat(e.target.value); if (Number.isFinite(n) && n !== val) onTime(i, which === 'start' ? n : cap.start, which === 'end' ? n : cap.end); }} />
   );
   return (
-    <div className={'crow' + (active ? ' live' : '') + (issues.length || cap.words.some(w => w.uncertain) ? ' needs-review' : '')}>
+    <div data-cap={i} className={'crow' + (active ? ' live' : '') + (issues.length || cap.words.some(w => w.uncertain) ? ' needs-review' : '')}>
       <div className="crow-top">
         <span className="cn">{i + 1}</span>{timeIn(cap.start, 'start')}<span className="mute">→</span>{timeIn(cap.end, 'end')}
         <span className="grow" />
@@ -951,6 +951,19 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const ci = useMemo(() => caps.findIndex((c) => t >= c.start && t < c.end), [caps, t]);
   const [sel, setSel] = useState(-1);
   const [compactTimeline, setCompactTimeline] = useState(false);
+  const [capModal, setCapModal] = useState(null);
+  const openCap = i => {
+    if (window.matchMedia('(max-width: 900px)').matches) { setCapModal(i); return; }
+    setPanel('caps');
+    setTimeout(() => {
+      const row = document.querySelector(`.crow[data-cap="${i}"]`);
+      if (!row) return;
+      let box = row.parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      if (box && box !== document.body && box !== document.documentElement) box.scrollTo({ top: box.scrollTop + row.getBoundingClientRect().top - box.getBoundingClientRect().top - 8, behavior: 'smooth' });
+      else row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 120);
+  };
   const [wordPopup, setWordPopup] = useState(false);
   const [stylePopup, setStylePopup] = useState(false);
   const styleDialog = useRef(null);
@@ -1231,14 +1244,16 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
               </div>
             </div>
           </div>
-          {caps.length > 0 && !compactTimeline && <><div className="cf-timeline-head"><strong>Caption timeline</strong><button className="btn ghost sm" disabled={!!busy} onClick={addAtPlayhead}>+ Add at playhead</button><button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button><button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button></div>{<Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} />}</>}
+          {caps.length > 0 && !compactTimeline && <><div className="cf-timeline-head"><strong>Caption timeline</strong><button className="btn ghost sm" disabled={!!busy} onClick={addAtPlayhead}>+ Add at playhead</button><button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button><button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button></div>{<Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} onOpen={openCap} />}</>}
           {compactTimeline && caps.length > 0 && <>
             <div className="cf-compact-caption-strip"><div className="cf-compact-caption-actions" role="group" aria-label="Caption editing">
               <button type="button" className="btn ghost sm" disabled={!!busy} title="Add at playhead" aria-label="Add at playhead" onClick={addAtPlayhead}>+ Add</button>
               <button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button>{!busy && previousExport && <button type="button" className={"btn sm cf-previous-download" + (downloadLabel === "Download now" ? "" : " ghost")} onClick={() => downloadExport(previousExport)}>{downloadLabel}</button>}<button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button>
             </div>
-              <Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} /></div>
+              <Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} onOpen={openCap} /></div>
           </>}
+          {compactTimeline && capModal !== null && caps[capModal] && <dialog className="cf-word-dialog cf-cap-modal" aria-label="Edit caption" ref={el => { if (el && !el.open) el.showModal(); }} onCancel={e => { e.preventDefault(); setCapModal(null); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Edit caption</strong><button type="button" className="btn ghost sm" onClick={() => setCapModal(null)}>× Close</button></div><CapRow cap={caps[capModal]} i={capModal} issues={liveIssues[capModal]} active isLast={capModal === caps.length - 1}
+            clipPlaying={playing && clipIndex === capModal} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[capModal]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); }} onUndo={() => rowStep(i, false)} onRedo={() => rowStep(i, true)} canUndo={rowAvailable(i, false)} canRedo={rowAvailable(i, true)} /></div></dialog>}
           {wordPopup && <dialog ref={wordDialog} className="cf-word-dialog" aria-label="Edit words" onCancel={e => { e.preventDefault(); closeWordPopup(); }}>
             <div className="cf-word-dialog-body">
               <div className="cf-word-dialog-header"><strong>Edit words</strong><button type="button" className="btn ghost sm" aria-label="Close word editor" autoFocus onClick={closeWordPopup}>× Close</button></div>
@@ -1328,7 +1343,8 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                 })}
               </div>
               <div className="gallery-heading"><div className="lbl">Animation</div><button type="button" className="gallery-pause" aria-pressed={motionPaused} onClick={() => setMotionPaused(v => !v)}>{motionPaused ? 'Play previews' : 'Pause previews'}</button></div>
-              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.map(([v, n]) => <button type="button" key={v} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { upd('anim', v); setMotionReplay(k => k + 1); toast(`Animation changed: ${n}`); }}><span className="motion-stage" aria-hidden="true">{isPremium(v) ? <CaptionStylePreview s={STYLES.find(s => s.anim === v)} /> : <span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span>}</span><small>{n}</small></button>)}</div>
+              {isPremium(st.anim) && <p className="mute">This graphic style has its own motion. Choose a non-graphic caption style to change the animation.</p>}
+              <div id="style-motion" ref={motionGallery} className={'motion-picker live-motion ' + (motionVisible && !motionPaused ? 'is-playing' : '')}>{ANIMS.filter(([v]) => !isPremium(v)).map(([v, n]) => <button type="button" key={v} disabled={isPremium(st.anim)} aria-pressed={st.anim === v} className={'motion-choice ' + (st.anim === v ? 'on' : '')} onClick={() => { upd('anim', v); setMotionReplay(k => k + 1); toast(`Animation changed: ${n}`); }}><span className="motion-stage" aria-hidden="true">{isPremium(v) ? <CaptionStylePreview s={STYLES.find(s => s.anim === v)} /> : <span className={'mm mm-' + v} key={st.anim === v ? motionReplay : 0}><span className="mw mw-a">Make</span><span className="mw mw-b">POP</span></span>}</span><small>{n}</small></button>)}</div>
               <div className="cf-motion-look cf-style-panel"><div className="lbl">{isPremium(st.anim) ? 'Motion graphic · colours & emoji' : 'Emoji sticker'}</div><MotionLook value={st} animId={isPremium(st.anim) ? st.anim : null} highlight={st.c2} onPatch={o => setSt(prev => ({ ...prev, ...o }))} /></div>
               <div id="style-controls" className="lbl">Text size {scale}%</div>
               <input type="range" min="30" max="250" value={scale} onChange={(e) => setScale(+e.target.value)} />
@@ -1336,8 +1352,9 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
               <input type="range" min="0" max="30" value={Math.round(st.sw * 100)} onChange={(e) => upd('sw', +e.target.value / 100)} />
               <label className="lbl" htmlFor="caption-shadow">Text shadow {Math.round((st.shadow ?? 0) * 100)}%</label><input id="caption-shadow" type="range" min="0" max="30" value={Math.round((st.shadow ?? 0) * 100)} onChange={e => upd('shadow', +e.target.value / 100)} />
               <label className="lbl" htmlFor="caption-glow">Glow strength {st.glowStrength ?? 100}%</label><input id="caption-glow" type="range" min="0" max="100" value={st.glowStrength ?? 100} onChange={e => setSt(prev => ({ ...prev, glow: +e.target.value > 0, glowStrength: +e.target.value }))} />
-              <label className="lbl" htmlFor="caption-spacing">Letter spacing {st.spacing ?? 0}%</label><input id="caption-spacing" type="range" min="0" max="40" value={st.spacing ?? 0} onChange={e => upd('spacing', +e.target.value)} />
-              <label className="lbl" htmlFor="caption-word-gap">Word spacing {st.wordGap ?? 100}%{(st.wordGap ?? 100) === 100 ? ' (default)' : ''}</label><input id="caption-word-gap" type="range" min="0" max="250" step="5" value={st.wordGap ?? 100} onChange={e => upd('wordGap', +e.target.value)} />
+              <label className="lbl" htmlFor="caption-spacing">Letter spacing {st.spacing ?? 0}%</label><input id="caption-spacing" type="range" min="-100" max="100" value={st.spacing ?? 0} onChange={e => upd('spacing', +e.target.value)} />
+              <label className="lbl" htmlFor="caption-word-gap">Word spacing {(st.wordGap ?? 100) - 100}%</label><input id="caption-word-gap" type="range" min="-100" max="100" step="5" value={(st.wordGap ?? 100) - 100} onChange={e => upd('wordGap', 100 + +e.target.value)} />
+              <label className="lbl" htmlFor="caption-line-gap">Line spacing {(st.lineGap ?? 100) - 100}%</label><input id="caption-line-gap" type="range" min="-100" max="100" step="5" value={(st.lineGap ?? 100) - 100} onChange={e => upd('lineGap', 100 + +e.target.value)} />
               <div className="lbl">Position X / Y (%) — or drag the caption on the video</div>
               <div className="f"><input type="number" min="0" max="100" value={Math.round(pos.x)} onChange={(e) => setPos({ ...pos, x: +e.target.value })} />
                 <input type="number" min="0" max="100" value={Math.round(pos.y)} onChange={(e) => setPos({ ...pos, y: +e.target.value })} />

@@ -1,9 +1,10 @@
 'use client';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 // Caption blocks on a time axis: click = jump, drag the middle = move, drag the edges = change start / end.
-export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onEdit }) {
+export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onEdit, onOpen }) {
     const track = useRef(null);
+    const [zoom, setZoom] = useState(1);
     if (!duration) return null;
     const scrub = e => {
         const r = track.current.getBoundingClientRect();
@@ -12,6 +13,11 @@ export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onE
     const startScrub = e => {
         if (e.button !== 0) return;
         e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); scrub(e);
+    };
+    const tap = (e, i) => {
+        const x = e.clientX, y = e.clientY;
+        const done = u => { window.removeEventListener('pointerup', done); window.removeEventListener('pointercancel', done); if (u.type === 'pointerup' && Math.hypot(u.clientX - x, u.clientY - y) < 6) setTimeout(() => onOpen?.(i)); };
+        window.addEventListener('pointerup', done); window.addEventListener('pointercancel', done);
     };
     const pct = (v) => `${(v / duration) * 100}%`;
 
@@ -24,18 +30,23 @@ export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onE
     };
 
     return (
-        <div className="tl" ref={track}
-            onPointerDown={startScrub} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e); }}>
-            {caps.map((c, i) => (
-                <div key={i} className={'tlb' + (i === sel ? ' on' : '') + (c.words.some(w => w.uncertain) ? ' needs-review' : '')} style={{ left: pct(c.start), width: pct(c.end - c.start) }}
-                    onPointerDown={e => { onSelect(i); if (e.shiftKey) drag(e, i, 'm'); }} title={c.words.map((w) => w.t).join(' ')}>
-                    <span className="tlh l" onPointerDown={(e) => drag(e, i, 'l')} />
-                    <span className="tl-move" title="Drag to move caption" onPointerDown={e => drag(e, i, 'm')}>⋮</span><span className="tlt">{c.words.map((w) => w.t).join(' ')}</span>
-                    <span className="tlh r" onPointerDown={(e) => drag(e, i, 'r')} />
+        <div className="cf-tlz">
+            <div className="cf-tlz-bar" role="group" aria-label="Timeline zoom"><button type="button" className="btn ghost sm" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom(z => Math.max(1, z / 2))}>−</button><span className="mute">{zoom}×</span><button type="button" className="btn ghost sm" aria-label="Zoom in" disabled={zoom >= 16} onClick={() => setZoom(z => Math.min(16, z * 2))}>+</button></div>
+            <div className="cf-tlz-scroll">
+                <div className={'tl' + (zoom > 1 ? ' zoomed' : '')} style={{ width: `${zoom * 100}%` }} ref={track}
+                    onPointerDown={startScrub} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e); }}>
+                    {caps.map((c, i) => (
+                        <div key={i} className={'tlb' + (i === sel ? ' on' : '') + (c.words.some(w => w.uncertain) ? ' needs-review' : '')} style={{ left: pct(c.start), width: pct(c.end - c.start) }}
+                            onPointerDownCapture={e => tap(e, i)} onPointerDown={e => { onSelect(i); if (e.shiftKey) drag(e, i, 'm'); }} title={c.words.map((w) => w.t).join(' ')}>
+                            <span className="tlh l" onPointerDown={(e) => drag(e, i, 'l')} />
+                            <span className="tl-move" title="Drag to move caption" onPointerDown={e => drag(e, i, 'm')}>⋮</span><span className="tlt">{c.words.map((w) => w.t).join(' ')}</span>
+                            <span className="tlh r" onPointerDown={(e) => drag(e, i, 'r')} />
+                        </div>
+                    ))}
+                    <div className="tlp" style={{ left: pct(Math.min(t, duration)) }}>
+                        <span className="tl-playhead-grip" role="slider" tabIndex={0} aria-label="Video playhead" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={Math.min(t, duration)} onPointerDown={e => { e.stopPropagation(); startScrub(e); }} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) { e.stopPropagation(); scrub(e); } }} onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); onSeek(Math.max(0, Math.min(duration, t + (e.key === 'ArrowLeft' ? -1 : 1)))); } }} />
+                    </div>
                 </div>
-            ))}
-            <div className="tlp" style={{ left: pct(Math.min(t, duration)) }}>
-                <span className="tl-playhead-grip" role="slider" tabIndex={0} aria-label="Video playhead" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={Math.min(t, duration)} onPointerDown={e => { e.stopPropagation(); startScrub(e); }} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) { e.stopPropagation(); scrub(e); } }} onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); onSeek(Math.max(0, Math.min(duration, t + (e.key === 'ArrowLeft' ? -1 : 1)))); } }} />
             </div>
         </div>
     );

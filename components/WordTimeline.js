@@ -7,6 +7,7 @@ import { BASE_DRAFT, toWordStyle, patchOf, useStyleDraft, WordStylePanel, WordsP
 
 const DEV = /[\u0900-\u097f]/;
 const key = (a, b) => a + ':' + b;
+const isStyled = s => Object.entries(s || {}).some(([k, x]) => x !== undefined && x !== null && x !== '' && (k === 'gap' || k === 'lineGap' ? x !== 100 : x !== 0 && !(k === 'size' && x === 100)));
 
 export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disabled, st, fname, onSuccess }) {
     const [ask, confirmation] = useConfirm();
@@ -98,7 +99,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
             <button type="button" className={'btn sm' + (multi ? '' : ' ghost')} aria-pressed={multi} onClick={() => setMode(true)}>Multiple words</button>
             {multi && <><button type="button" className="btn ghost sm" onClick={() => { setPicked(flat); lastPick.current = null; }}>Select all</button><button type="button" className="btn ghost sm" disabled={!picked.length} onClick={() => { setPicked([]); lastPick.current = null; }}>Clear</button></>}
         </div>
-        <div className="cf-word-track" aria-label="Individual word timeline">{caps.map((cap, a) => cap.words.map((v, b) => { const on = (a === i && b === j) || pickedKeys.has(key(a, b)); return <button type="button" key={key(a, b)} className={'btn ghost sm' + (on ? ' cf-word-selected' : '')} aria-pressed={on} onClick={e => choose(a, b, e)}>{v.t}<small>{fmt(v.s)} – {fmt(v.e)}</small></button>; }))}</div>
+        <div className="cf-word-track" aria-label="Individual word timeline">{caps.map((cap, a) => cap.words.map((v, b) => { const on = (a === i && b === j) || pickedKeys.has(key(a, b)); return <button type="button" key={key(a, b)} className={'btn ghost sm' + (on ? ' cf-word-selected' : '') + (isStyled(v.style) ? ' cf-word-styled' : '')} title={isStyled(v.style) ? 'Custom style added' : undefined} aria-pressed={on} onClick={e => choose(a, b, e)}>{v.t}<small>{fmt(v.s)} – {fmt(v.e)}</small></button>; }))}</div>
 
         {(multi ? picked.length > 0 : !!w) && <WordsPreview rows={rows} more={capIdx.length - rows.length} label={label} st={st} fname={fname} />}
         {multi && picked.length === 0 && <p className="mute">Select one or more words above to start styling.</p>}
