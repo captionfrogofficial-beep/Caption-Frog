@@ -1,0 +1,90 @@
+/* ===== CaptionFrog updates: toast warning, caption highlight colours, mobile timeline strip, quiet scrollbars ===== */
+
+/* Toast: warning (amber). Success = green, info = blue, error = red are unchanged. */
+.cf-toast.is-warning {
+  background: #8a5300;
+  border: 1px solid #d68a12;
+}
+
+/* Caption editor: the caption under the playhead / selected caption is yellow-orange.
+   Red is kept only for errors and timing warnings (.needs-review). */
+.crow.live {
+  border-color: #f5a524;
+  background: rgba(255, 190, 40, 0.13);
+  box-shadow: 0 0 0 1px rgba(245, 165, 36, 0.55);
+}
+.crow.live .cn {
+  background: #f5a524;
+  color: #2a1a00;
+  font-weight: 800;
+}
+/* A caption that is both playing and needs review: red error border stays, the playing state is an amber outline. */
+.crow.needs-review.live {
+  background: var(--review-row, var(--card, var(--panel)));
+  outline: 2px solid #f5a524;
+  outline-offset: 1px;
+  box-shadow: none;
+}
+.crow.needs-review.live .cn {
+  background: transparent;
+  color: var(--review-red, #ffb4ba);
+}
+
+/* Timeline zoom bar: -/+ stay in the centre. */
+.cf-tlz-zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.cf-tlz-side {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.cf-tlz-side.left { justify-content: flex-start; }
+.cf-tlz-side.right { justify-content: flex-end; }
+
+@media (max-width: 900px) {
+  /* Mobile: [ + Add Â· Edit words ]  [ âˆ’ 1.0Ã— + ]  [ Style timeline ] on one line under the video. */
+  .app .cf-tlz-bar.with-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 6px;
+    margin: 0 0 4px;
+  }
+  .app .cf-tlz-bar.with-actions .btn {
+    flex: 0 0 auto;
+    min-height: 30px;
+    height: 30px;
+    padding: 2px 8px;
+    font-size: 11px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .app .cf-tlz-bar.with-actions .cf-tlz-zoom .btn {
+    min-width: 32px;
+    padding: 2px 0;
+    font-size: 16px;
+  }
+  .app .cf-tlz-bar.with-actions .cf-tlz-side { flex-wrap: wrap; row-gap: 4px; }
+  .app .cf-tlz-bar.with-actions .cf-previous-download { max-width: 100%; }
+}
+
+/* Timeline zoom scrolling still works (touch, trackpad, Shift + wheel, drag) but the native scrollbar is hidden. */
+.cf-tlz-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.cf-tlz-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Edit words: plain horizontally scrolling word strip (zoom removed). */
+.cf-word-track {
+  touch-action: pan-x pan-y;
+}

@@ -15,7 +15,7 @@ export default function useTimelineZoom() {
   useEffect(() => {
     const el = ref.current; if (!el) return;
     let distance = 0;
-    const wheel = e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) return; e.preventDefault(); change(Math.exp(-e.deltaY * .003), e.clientX); };
+    const wheel = e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) return; e.preventDefault(); if (e.shiftKey && !e.ctrlKey) { el.scrollLeft += e.deltaY || e.deltaX; return; } change(Math.exp(-e.deltaY * .003), e.clientX); };
     const pinch = e => { if (e.touches.length !== 2) { distance = 0; return; } const [a,b] = e.touches; const d = Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); if (e.cancelable) e.preventDefault(); if (distance > 0 && d > 0) change(d/distance,(a.clientX+b.clientX)/2); distance=d; };
     const end = () => { distance=0; };
     el.addEventListener('wheel',wheel,{passive:false}); el.addEventListener('touchstart',pinch,{passive:false}); el.addEventListener('touchmove',pinch,{passive:false}); el.addEventListener('touchend',end); el.addEventListener('touchcancel',end);

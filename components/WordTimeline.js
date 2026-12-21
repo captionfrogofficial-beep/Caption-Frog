@@ -1,7 +1,6 @@
 'use client';
-import { toast } from '../lib/toast';
 import useConfirm from './useConfirm';
-import useTimelineZoom from './useTimelineZoom';
+import { toast } from '../lib/toast';
 import { useState, useRef } from 'react';
 import { editWord, insertWord, fmt } from '../lib/editing';
 import ColorField from './ColorField';
@@ -13,9 +12,7 @@ const isStyled = s => Object.entries(s || {}).some(([k, x]) => x !== undefined &
 
 export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disabled, st, fname, onSuccess, onOpenCaption }) {
     const [ask, confirmation] = useConfirm();
-    const {ref: wordScroll, zoom, change} = useTimelineZoom();
     const [selected, setSelected] = useState(null), [newWord, setNewWord] = useState(''), [done, setDone] = useState('');
-    const setMessage = message => { if (message) toast(message, 'error'); };
     const [multi, setMulti] = useState(false), [picked, setPicked] = useState([]), [perWord, setPerWord] = useState({});
     const { draft, setDraft, touched, setTouched, update } = useStyleDraft(multi);
     const [i, j] = selected || [-1, -1]; const c = caps[i], w = c?.words[j];
@@ -24,6 +21,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
     const pickedKeys = new Set(picked.map(([a, b]) => key(a, b)));
     const hindi = multi ? picked.some(([a, b]) => DEV.test(caps[a]?.words[b]?.t || '')) : DEV.test(draft.text || '');
     const dirty = () => selected && (JSON.stringify(draft) !== initialDraft.current || newWord.trim());
+    const setMessage = message => { if (message) toast(message, 'warning'); };
     const flash = text => { setDone(text); clearTimeout(doneTimer.current); doneTimer.current = setTimeout(() => setDone(''), 2500); };
 
     const choose = async (a, b, ev) => {
@@ -62,7 +60,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
         if (next === caps) { setMessage('Use one word and valid times within the neighbouring word boundaries. Shorten or move adjacent words first.'); return; }
         const style = toWordStyle(draft);
         onCommit(next.map((cap, a) => a === i ? { ...cap, words: cap.words.map((word, b) => b === j ? { ...word, style } : word) } : cap));
-        discard(); onSuccess?.('Word updated successfully.', true);
+        discard(); onSuccess?.('Word updated successfully.');
     };
     const applyMany = async () => {
         if (disabled || !picked.length) return;
@@ -79,7 +77,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
         const next = insertWord(caps, i, j, newWord, duration);
         if (next === caps) { setMessage('Enter one word. If there is no gap, shorten this word’s end or move the next word’s start to leave at least 0.05 seconds.'); return; }
         if (!(await ask(`Insert “${newWord}” after the selected word?`, 'Add word'))) return;
-        onCommit(next); discard(); onSuccess?.('Word added successfully.', true);
+        onCommit(next); discard(); onSuccess?.('Word added successfully.');
     };
 
     // Live preview: the sentence(s) of the selected word(s), with the pending style applied to them.
@@ -103,8 +101,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
             <button type="button" className={'btn sm' + (multi ? '' : ' ghost')} aria-pressed={multi} onClick={() => setMode(true)}>Multiple words</button>
             {multi && <><button type="button" className="btn ghost sm" onClick={() => { setPicked(flat); lastPick.current = null; }}>Select all</button><button type="button" className="btn ghost sm" disabled={!picked.length} onClick={() => { setPicked([]); lastPick.current = null; }}>Clear</button></>}
         </div>
-        <div className="cf-tlz-bar" role="group" aria-label="Word zoom"><button type="button" className="btn ghost sm" disabled={zoom <= 1} onClick={() => change(.5)}>−</button><span>{zoom.toFixed(1)}×</span><button type="button" className="btn ghost sm" disabled={zoom >= 16} onClick={() => change(2)}>+</button></div>
-        <div className="cf-word-track cf-word-zoom" ref={wordScroll} style={{'--word-zoom': zoom}} aria-label="Individual word timeline">{caps.map((cap, a) => cap.words.map((v, b) => { const on = (a === i && b === j) || pickedKeys.has(key(a, b)); return <button type="button" key={key(a, b)} className={'btn ghost sm' + (on ? ' cf-word-selected' : '') + (isStyled(v.style) ? ' cf-word-styled' : '')} title={isStyled(v.style) ? 'Custom style added' : undefined} aria-pressed={on} onClick={e => choose(a, b, e)}>{v.t}<small>{fmt(v.s)} – {fmt(v.e)}</small></button>; }))}</div>
+        <div className="cf-word-track" aria-label="Individual word timeline">{caps.map((cap, a) => cap.words.map((v, b) => { const on = (a === i && b === j) || pickedKeys.has(key(a, b)); return <button type="button" key={key(a, b)} className={'btn ghost sm' + (on ? ' cf-word-selected' : '') + (isStyled(v.style) ? ' cf-word-styled' : '')} title={isStyled(v.style) ? 'Custom style added' : undefined} aria-pressed={on} onClick={e => choose(a, b, e)}>{v.t}<small>{fmt(v.s)} – {fmt(v.e)}</small></button>; }))}</div>
 
         {(multi ? picked.length > 0 : !!w) && <WordsPreview rows={rows} more={capIdx.length - rows.length} label={label} st={st} fname={fname} />}
         {multi && picked.length === 0 && <p className="mute">Select one or more words above to start styling.</p>}
@@ -128,7 +125,6 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
             </details>
             <div className="cf-word-save-actions cf-sticky-actions"><button type="button" className="btn ghost sm" onClick={async () => { if (!dirty() || await ask('Discard your unsaved changes to this word?', 'Discard changes')) discard(); }}>Don’t save</button><button type="button" className="btn sm" disabled={disabled} onClick={apply}>Save word</button></div>
         </div>}
-
 
     </div>;
 }

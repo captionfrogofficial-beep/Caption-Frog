@@ -1,4 +1,5 @@
 import './globals.css';
+import './cf-updates.css';
 import { GOOGLE_CSS } from '../lib/styles';
 
 import Script from 'next/script';

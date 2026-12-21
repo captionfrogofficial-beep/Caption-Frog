@@ -1,11 +1,17 @@
 'use client';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import useTimelineZoom from './useTimelineZoom';
 
 // Caption blocks on a time axis: click = jump, drag the middle = move, drag the edges = change start / end.
-export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onEdit, onOpen }) {
+export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onEdit, onOpen, leftActions, rightActions }) {
     const track = useRef(null);
     const {ref: scroll, zoom, change} = useTimelineZoom();
+    // With the scrollbar hidden, keep the playhead in view while zoomed in (playback or seeking).
+    useEffect(() => {
+        const el = scroll.current; if (!el || !duration || el.scrollWidth <= el.clientWidth + 1) return;
+        const x = (Math.min(t, duration) / duration) * el.scrollWidth;
+        if (x < el.scrollLeft + 12 || x > el.scrollLeft + el.clientWidth - 12) el.scrollLeft = x - el.clientWidth / 2;
+    }, [t, duration]); // eslint-disable-line react-hooks/exhaustive-deps
     if (!duration) return null;
     const scrub = e => {
         const r = track.current.getBoundingClientRect();
@@ -28,15 +34,17 @@ export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onE
     const drag = (e, i, mode) => {
         if (!e.isPrimary || e.button !== 0) return;
         e.preventDefault(); e.stopPropagation(); onSelect(i);
-        const W = track.current.getBoundingClientRect().width, x0 = e.clientX, g = 'tl' + Date.now();
-        const mv = (m) => { if (m.pointerId === e.pointerId) onEdit(i, mode, ((m.clientX - x0) / W) * duration, g); };
-        const up = u => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+        const W = track.current.getBoundingClientRect().width, x0 = e.clientX, y0 = e.clientY, g = 'tl' + Date.now(), t0 = Date.now(), touch = e.pointerType !== 'mouse';
+        let moved = false;
+        const mv = (m) => { if (m.pointerId !== e.pointerId) return; if (Math.hypot(m.clientX - x0, m.clientY - y0) >= 6) moved = true; if (moved) onEdit(i, mode, ((m.clientX - x0) / W) * duration, g); };
+        // A short touch without movement is a tap, not a drag: open the caption editor (same as tapping the caption text).
+        const up = u => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (touch && !moved && u.type === 'pointerup' && Date.now() - t0 < 600) setTimeout(() => onOpen?.(i)); };
         window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     };
 
     return (
         <div className="cf-tlz">
-        <div className="cf-tlz-bar" role="group" aria-label="Timeline zoom"><button type="button" className="btn ghost sm" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => change(0.5)}>−</button><span className="mute">{zoom.toFixed(1)}×</span><button type="button" className="btn ghost sm" aria-label="Zoom in" disabled={zoom >= 16} onClick={() => change(2)}>+</button></div>
+        <div className={'cf-tlz-bar' + (leftActions || rightActions ? ' with-actions' : '')} role="group" aria-label="Timeline zoom">{(leftActions || rightActions) && <div className="cf-tlz-side left">{leftActions}</div>}<div className="cf-tlz-zoom"><button type="button" className="btn ghost sm" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => change(0.5)}>−</button><span className="mute">{zoom.toFixed(1)}×</span><button type="button" className="btn ghost sm" aria-label="Zoom in" disabled={zoom >= 16} onClick={() => change(2)}>+</button></div>{(leftActions || rightActions) && <div className="cf-tlz-side right">{rightActions}</div>}</div>
         <div className="cf-tlz-scroll" ref={scroll}>
         <div className={'tl' + (zoom > 1 ? ' zoomed' : '')} style={{ width: `${zoom * 100}%` }} ref={track}
             onPointerDown={startScrub} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e); }}>

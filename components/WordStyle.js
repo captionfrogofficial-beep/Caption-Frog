@@ -67,7 +67,7 @@ export function WordStylePanel({ draft, update, st, hindi }) {
                 {isPremium(st.anim) ? <p className="mute">This graphic style has its own motion, so animation is locked.</p> : <div className="cf-field"><span className="cf-field-label">Animation</span><VisualPicker kind="motion" label="Animation" value={draft.animation || ''} onPick={v => set('animation', v)} hindi={hindi} /></div>}
                 <Field label={`Shadow (${Math.round(shadow * 100)}%)`}><input type="range" min="0" max="30" value={Math.round(shadow * 100)} onChange={e => set('shadow', +e.target.value / 100)} /></Field>
             </div></details>
-            <MotionLook word value={draft} animId={isPremium(draft.animation || st.anim) ? (draft.animation || st.anim) : null} highlight={draft.color || st.c2} onPatch={o => update({ ...draft, ...o }, Object.keys(o))} />
+            <MotionLook word value={draft} animId={isPremium(draft.animation) ? draft.animation : isPremium(st.graphicAnim || st.anim) ? (st.graphicAnim || st.anim) : null} highlight={draft.color || st.c2} onPatch={o => update({ ...draft, ...o }, Object.keys(o))} />
             <details className="cf-word-style"><summary>Background &amp; border</summary><div className="cf-word-style-grid">
                 <Field label="Background" full><div className="cf-color-line"><ColorField label="Background colour" value={draft.background || '#000000'} onChange={v => set('background', v)} /><button type="button" className="btn ghost sm" onClick={() => set('background', '')}>Clear</button></div></Field>
                 <Field label="Border color" full><ColorField label="Border colour" value={draft.borderColor || '#ffffff'} onChange={v => set('borderColor', v)} /></Field>

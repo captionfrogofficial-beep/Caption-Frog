@@ -1,5 +1,6 @@
 'use client';
 import useConfirm from './useConfirm';
+import { toast } from '../lib/toast';
 import { FONTS } from '../lib/styles';
 import { useState, useRef } from 'react';
 import { BASE_DRAFT, patchOf, useStyleDraft, WordStylePanel, WordsPreview } from './WordStyle';
@@ -13,7 +14,7 @@ export default function PositionTimeline({ st, pos, setPos, t, duration, disable
     const [ask, confirmation] = useConfirm();
     const [start, S] = useState(() => f2(t || 0)), [end, E] = useState(() => f2(Math.min(duration || 0, (t || 0) + 3)));
     const [x, X] = useState('50'), [y, Y] = useState('20'), [smooth, M] = useState(true), [usePos, setUsePos] = useState(false);
-    const [msg, Q] = useState(''), [ok, setOk] = useState(''), [editing, setEditing] = useState(null);
+    const [msg, setMsg] = useState(''), [ok, setOk] = useState(''), [editing, setEditing] = useState(null);
     const { draft, setDraft, touched, setTouched, update } = useStyleDraft(true, BASE_DRAFT);
     const timer = useRef(null);
     const ranges = pos.ranges || [];
@@ -29,6 +30,7 @@ export default function PositionTimeline({ st, pos, setPos, t, duration, disable
     const rows = hit.slice(0, 3).map(h => ({ words: caps[h.a].words.map(w => { const on = inRange(w); return { t: w.t, on, style: on ? { ...w.style, ...patch } : w.style }; }) }));
     const label = valid ? `Preview · ${f2(lo)}s – ${f2(hi)}s · ${hit.length} caption${hit.length === 1 ? '' : 's'} · ${count} word${count === 1 ? '' : 's'} will be styled` : 'Preview · enter a valid start and end time';
 
+    const Q = text => { setMsg(text); if (text) toast(text, 'warning'); };
     const flash = text => { setOk(text); clearTimeout(timer.current); timer.current = setTimeout(() => setOk(''), 3000); };
     const clearForm = () => { setTouched([]); setDraft({ ...BASE_DRAFT }); setEditing(null); setUsePos(false); Q(''); };
 
