@@ -229,14 +229,31 @@ function captionIssues(caps, duration) {
 }
 
 // One editable caption row. Keeps its own text while typing, so spaces and punctuation are never swallowed.
-function CapRow({ cap, i, active, issues = [], onSelect, onPlay, clipPlaying, onText, onTime, onSplit, onMerge, onDel, onAdd, onLock, isLast, onUndo, canUndo, onRedo, canRedo }) {
+function CapRow({ cap, i, active, activeWord = -1, issues = [], onSelect, onPlay, clipPlaying, onText, onTime, onSplit, onMerge, onDel, onAdd, onLock, isLast, onUndo, canUndo, onRedo, canRedo }) {
   const ext = capText(cap);
   const [txt, setTxt] = useState(ext);
+  const textBefore = useRef(ext);
+  const inputRef = useRef(null);
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!active || activeWord < 0 || !el || document.activeElement === el) return;
+    const words = [...el.value.matchAll(/\S+/g)];
+    const word = words[activeWord];
+    if (!word) return;
+    const before = el.value.slice(0, word.index);
+    const style = getComputedStyle(el);
+    const mirror = document.createElement("div");
+    Object.assign(mirror.style, {position:"fixed", visibility:"hidden", whiteSpace:"pre-wrap", overflowWrap:"break-word", width: `${el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)}px`, font:style.font, lineHeight:style.lineHeight, letterSpacing:style.letterSpacing});
+    mirror.textContent = before;
+    const marker = document.createElement("span"); marker.textContent = word[0]; mirror.appendChild(marker); document.body.appendChild(mirror);
+    const top = marker.offsetTop; mirror.remove();
+    el.scrollTop = Math.max(0, top - el.clientHeight / 2);
+  }, [active, activeWord]);
   useEffect(() => { if (norm(txt) !== ext) setTxt(ext); }, [ext]); // eslint-disable-line react-hooks/exhaustive-deps
   const timeIn = (val, which) => (
     <input type="number" step="any" min="0" className="tin" key={which + String(val)} defaultValue={String(val)} aria-label={which}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-      onBlur={(e) => { const n = parseFloat(e.target.value); if (Number.isFinite(n) && n !== val) onTime(i, which === 'start' ? n : cap.start, which === 'end' ? n : cap.end); }} />
+      onBlur={(e) => { const n = parseFloat(e.target.value); if (!Number.isFinite(n)) { e.target.value = String(val); toast('Enter a valid time.', 'error'); } else if (n !== val) { onTime(i, which === 'start' ? n : cap.start, which === 'end' ? n : cap.end); e.target.value = String(val); } }} />
   );
   return (
     <div data-cap={i} className={'crow' + (active ? ' live' : '') + (issues.length || cap.words.some(w => w.uncertain) ? ' needs-review' : '')}>
@@ -251,8 +268,8 @@ function CapRow({ cap, i, active, issues = [], onSelect, onPlay, clipPlaying, on
         <div className="review-help">Check the start and end times and adjust them if needed.</div>
       </div>}
       {cap.words.some(w => w.uncertain) && <div className="review-label"><strong className="review-heading"><span aria-hidden="true">⚠</span> Original transcription warning</strong><div>Review these words: {cap.words.filter(w => w.uncertain).map(w => w.t).join(' · ')}</div></div>}
-      <textarea className="capin" rows={2} value={txt} onFocus={() => onSelect(i)}
-        onChange={(e) => { setTxt(e.target.value); onText(i, e.target.value); }} />
+      <textarea ref={inputRef} className="capin" rows={2} value={txt} onFocus={() => { textBefore.current = txt; onSelect(i); }} onBlur={() => { if (!norm(txt)) { setTxt(ext); toast("Caption cannot be empty.", "error"); } else if (norm(txt) !== norm(textBefore.current)) toast("Caption text updated."); }}
+        onChange={(e) => { setTxt(e.target.value); if (norm(e.target.value)) onText(i, e.target.value); }} />
       <div className="crow-act"><div className="cf-row-history"><button type="button" className="ib" disabled={!canUndo} onClick={onUndo} title="Undo this caption" aria-label="Undo this caption"><HeaderIcon name="undo" /></button><button type="button" className="ib" disabled={!canRedo} onClick={onRedo} title="Redo this caption" aria-label="Redo this caption"><HeaderIcon name="redo" /></button></div><details className="caption-more"><summary aria-label="More caption actions">⋯</summary><div className="caption-more-menu">
         <button className="ib" onClick={() => onSplit(i)} disabled={cap.words.length < 2}>Split</button>
         <button className="ib" onClick={() => onMerge(i)} disabled={isLast}>Merge ↓</button>
@@ -949,24 +966,32 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
 
   // ---------------- caption editing ----------------
   const ci = useMemo(() => caps.findIndex((c) => t >= c.start && t < c.end), [caps, t]);
+  const activeWord = ci < 0 ? -1 : caps[ci].words.findIndex(w => t >= w.s && t < w.e);
   const [sel, setSel] = useState(-1);
   const [compactTimeline, setCompactTimeline] = useState(false);
   const [capModal, setCapModal] = useState(null);
-  const openCap = (i, j) => {
+  const openCap = (i, j, explicit = false) => {
     if (!capsRef.current[i]) return;
     setSel(i);
     seek(capsRef.current[i].words[j]?.s ?? capsRef.current[i].start);
     if (window.matchMedia('(max-width: 900px)').matches) { setCapModal(i); return; }
     setPanel('caps');
-    setTimeout(() => {
-      const row = document.querySelector(`.crow[data-cap="${i}"]`);
+  };
+  useEffect(() => {
+    if (compactTimeline || panel !== 'caps' || ci < 0 || !editorVisible) return;
+    const frame = requestAnimationFrame(() => {
+      const row = document.querySelector(`.crow[data-cap="${ci}"]`);
       if (!row) return;
       let box = row.parentElement;
       while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-      if (box && box !== document.body && box !== document.documentElement) box.scrollTo({ top: box.scrollTop + row.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - row.offsetHeight) / 2, behavior: 'smooth' });
-      else row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }, 120);
-  };
+      if (box && box !== document.body && box !== document.documentElement) {
+        const r = row.getBoundingClientRect(), v = box.getBoundingClientRect();
+        if (r.top < v.top || r.bottom > v.bottom) box.scrollTo({top: box.scrollTop + r.top - v.top, behavior: 'auto'});
+      } else row.scrollIntoView({block: 'nearest', behavior: 'auto'});
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ci, panel, compactTimeline, editorVisible]);
+  useEffect(() => { setCapModal(null); setSel(-1); }, [projectId, editorVisible]);
   const [wordPopup, setWordPopup] = useState(false);
   const [stylePopup, setStylePopup] = useState(false);
   const styleDialog = useRef(null);
@@ -990,19 +1015,25 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const closeStylePopup = async () => { if (await ask("Close style timeline? Any unsaved changes will be discarded.", "Close editor")) setStylePopup(false); };
   const addAtPlayhead = async () => {
     const n = addAt(capsRef.current, t, dur);
-    if (n === capsRef.current) { setNote('Choose a free gap of at least 0.2 seconds.'); setNoteDismissed(false); setNoteOpen(true); }
-    else if (await ask(`Add a new caption at ${t.toFixed(2)} seconds? A placeholder “New text” will be inserted into the free gap. You can edit it afterward.`, "Add caption")) { commit(n); setSel(n.findIndex(c => c.start === t)); notifySuccess('Caption added successfully.'); }
+    if (n === capsRef.current) { toast('Choose a free gap of at least 0.2 seconds.', 'error'); }
+    else if (await ask(`Add a new caption at ${t.toFixed(2)} seconds? A placeholder “New text” will be inserted into the free gap. You can edit it afterward.`, "Add caption")) { commit(n); setSel(n.findIndex(c => c.start === t)); toast('Caption added successfully.'); }
   };
   const selectCap = (i) => { setSel(i); if (capsRef.current[i]) seek(capsRef.current[i].start); };
   const playCap = i => { const c = capsRef.current[i], v = vref.current; if (!c || !v || c.end <= c.start) return; if (clipIndex === i && !v.paused) { v.pause(); return; } setSel(i); seek(c.start); setClipIndex(i); segmentEnd.current = Math.min(c.end, Number.isFinite(v.duration) ? v.duration : c.end); v.play().catch(e => { segmentEnd.current = null; setClipIndex(null); setErr(friendlyError(e)); }); };
   const onText = (i, v) => commit(capsRef.current.map((c, j) => (j === i ? setText(c, v) : c)), 't' + i, i);
-  const onTime = (i, s, e) => commit(setTimes(capsRef.current, i, s, e, dur || Infinity), 'time' + i, i);
-  const onSplit = async (i) => { if (await ask("Split this caption into two captions?", "Split")) { const next = splitCap(capsRef.current, i); if (next !== capsRef.current) { commit(next); notifySuccess("Caption split successfully."); } } };
-  const onMerge = async (i) => { if (await ask("Merge this caption with the next caption?", "Merge")) { const next = mergeNext(capsRef.current, i); if (next !== capsRef.current) { commit(next); notifySuccess("Captions merged successfully."); } } };
-  const onDel = async (i) => { if (!(await ask("Remove this caption? You can undo this edit.", "Remove"))) return; commit(removeCap(capsRef.current, i)); setSel(-1); notifySuccess("Caption deleted."); };
+  const onTime = (i, s, e) => {
+    const current = capsRef.current;
+    if (!current[i] || s < 0 || e - s < Math.min(.2, current[i].end - current[i].start) || s < (current[i-1]?.end ?? 0) || e > (current[i+1]?.start ?? (dur || Infinity))) { toast('Invalid or overlapping caption timing.', 'error'); return; }
+    const next = setTimes(current, i, s, e, dur || Infinity);
+    if (next === current) { toast('Cannot update caption timing.', 'error'); return; }
+    commit(next, 'time' + i, i); toast('Caption timing updated.');
+  };
+  const onSplit = async (i) => { if (await ask("Split this caption into two captions?", "Split")) { const next = splitCap(capsRef.current, i); if (next !== capsRef.current) { commit(next); toast("Caption split successfully."); } else toast("Cannot split this caption.", "error"); } };
+  const onMerge = async (i) => { if (await ask("Merge this caption with the next caption?", "Merge")) { const next = mergeNext(capsRef.current, i); if (next !== capsRef.current) { commit(next); toast("Captions merged successfully."); } else toast("Cannot merge this caption.", "error"); } };
+  const onDel = async (i) => { if (!(await ask("Remove this caption? You can undo this edit.", "Remove"))) return; if (!capsRef.current[i]) { toast("Caption no longer exists.", "error"); return; } commit(removeCap(capsRef.current, i)); setCapModal(null); setSel(-1); toast("Caption deleted."); };
   const onAdd = async (i) => {
     const next = addAfter(capsRef.current, i, dur || Infinity);
-    if (next === capsRef.current) { setNote('No free gap here. Leave at least 0.2 seconds, then retry.'); setNoteDismissed(false); setNoteOpen(true); } else if (await ask("Insert a new caption after this one?", "Add caption")) { commit(next); setSel(i + 1); notifySuccess("Caption added successfully."); }
+    if (next === capsRef.current) { toast('No free gap here. Leave at least 0.2 seconds, then retry.', 'error'); } else if (await ask("Insert a new caption after this one?", "Add caption")) { commit(next); setSel(i + 1); toast("Caption added successfully."); }
   };
   const tlBase = useRef({ g: '', s: 0, e: 0 });
   const onTl = (i, mode, d, g) => {
@@ -1249,18 +1280,16 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           </div>
           {caps.length > 0 && !compactTimeline && <><div className="cf-timeline-head"><strong>Caption timeline</strong><button className="btn ghost sm" disabled={!!busy} onClick={addAtPlayhead}>+ Add at playhead</button><button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button><button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button></div>{<Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} onOpen={openCap} />}</>}
           {compactTimeline && caps.length > 0 && <>
-            <div className="cf-compact-caption-strip"><div className="cf-compact-caption-actions" role="group" aria-label="Caption editing">
-              <button type="button" className="btn ghost sm" disabled={!!busy} title="Add at playhead" aria-label="Add at playhead" onClick={addAtPlayhead}>+ Add</button>
+            <div className="cf-compact-caption-strip"><Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} onOpen={openCap} mobile actions={<><button type="button" className="btn ghost sm" disabled={!!busy} title="Add at playhead" aria-label="Add at playhead" onClick={addAtPlayhead}>+ Add</button>
               <button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button>{!busy && previousExport && <button type="button" className={"btn sm cf-previous-download" + (downloadLabel === "Download now" ? "" : " ghost")} onClick={() => downloadExport(previousExport)}>{downloadLabel}</button>}<button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button>
-            </div>
-              <Timeline caps={caps} duration={dur} t={t} sel={sel >= 0 ? sel : ci} onSelect={setSel} onSeek={seek} onEdit={onTl} onOpen={openCap} /></div>
+            </>} onExplicitEdit={() => { if (caps[sel >= 0 ? sel : ci]) setCapModal(sel >= 0 ? sel : ci); }} /></div>
           </>}
           {capModal !== null && caps[capModal] && <dialog className="cf-word-dialog cf-cap-modal" aria-label="Edit caption" ref={el => { if (el && !el.open) el.showModal(); }} onCancel={e => { e.preventDefault(); setCapModal(null); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Edit caption</strong><button type="button" className="btn ghost sm" onClick={() => setCapModal(null)}>× Close</button></div><CapRow cap={caps[capModal]} key={capModal} i={capModal} issues={liveIssues[capModal]} active isLast={capModal === caps.length - 1}
-                      clipPlaying={playing && clipIndex === capModal} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[capModal]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); }} onUndo={() => rowStep(capModal, false)} onRedo={() => rowStep(capModal, true)} canUndo={rowAvailable(capModal, false)} canRedo={rowAvailable(capModal, true)} /></div></dialog>}
+                      clipPlaying={playing && clipIndex === capModal} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[capModal]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); toast(locked ? "Caption unlocked." : "Caption locked."); toast(locked ? "Caption unlocked." : "Caption locked."); }} onUndo={() => { if (rowAvailable(capModal, false)) { rowStep(capModal, false); toast("Undo done."); } }} onRedo={() => { if (rowAvailable(capModal, true)) { rowStep(capModal, true); toast("Redo done."); } }} canUndo={rowAvailable(capModal, false)} canRedo={rowAvailable(capModal, true)} /></div></dialog>}
           {wordPopup && <dialog ref={wordDialog} className="cf-word-dialog" aria-label="Edit words" onCancel={e => { e.preventDefault(); closeWordPopup(); }}>
             <div className="cf-word-dialog-body">
               <div className="cf-word-dialog-header"><strong>Edit words</strong><button type="button" className="btn ghost sm" aria-label="Close word editor" autoFocus onClick={closeWordPopup}>× Close</button></div>
-              {success && <div className="cf-action-success cf-dialog-success" role="status">✓ {success}</div>}<WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onOpenCaption={(a,b) => { setWordPopup(false); openCap(a,b); }} onSuccess={(message, keepOpen) => { notifySuccess(message); if (!keepOpen) setWordPopup(false); }} disabled={!!busy} />
+              {success && <div className="cf-action-success cf-dialog-success" role="status">✓ {success}</div>}<WordTimeline st={liveStyle} fname={fname} key={projectId || file?.name} caps={caps} duration={dur} t={t} onSeek={seek} onCommit={commit} onOpenCaption={(a,b) => { setWordPopup(false); openCap(a,b,true); }} onSuccess={(message, keepOpen) => { toast(message); if (!keepOpen) setWordPopup(false); }} disabled={!!busy} />
             </div>
           </dialog>}
 
@@ -1303,8 +1332,8 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                   <div className="row tight"><button className="btn ghost sm" onClick={() => onAdd(-1)}>+ Add at start</button><span className="mute">{caps.length} captions · edit text, times, split or merge</span></div>
                   {liveIssues.some(items => items.length) && <div className="live-review review-summary" role="status"><strong className="review-heading"><span aria-hidden="true">⚠</span> {liveIssues.filter(items => items.length).length} captions need timing review</strong><div>Check the highlighted captions below. Edit their times to resolve the warnings.</div></div>}
                   {caps.map((c, i) => (
-                    <CapRow key={i} cap={c} i={i} issues={liveIssues[i]} active={i === ci || i === sel} isLast={i === caps.length - 1}
-                      clipPlaying={playing && clipIndex === i} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[i]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); }} onUndo={() => rowStep(i, false)} onRedo={() => rowStep(i, true)} canUndo={rowAvailable(i, false)} canRedo={rowAvailable(i, true)} />
+                    <CapRow key={i} cap={c} i={i} issues={liveIssues[i]} activeWord={i === ci ? activeWord : -1} active={i === (ci >= 0 ? ci : sel)} isLast={i === caps.length - 1}
+                      clipPlaying={playing && clipIndex === i} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[i]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); toast(locked ? "Caption unlocked." : "Caption locked."); toast(locked ? "Caption unlocked." : "Caption locked."); }} onUndo={() => { if (rowAvailable(i, false)) { rowStep(i, false); toast("Undo done."); } }} onRedo={() => { if (rowAvailable(i, true)) { rowStep(i, true); toast("Redo done."); } }} canUndo={rowAvailable(i, false)} canRedo={rowAvailable(i, true)} />
                   ))}
                 </>
               ) : <p className="mute">Generate captions first, then edit them here.</p>}

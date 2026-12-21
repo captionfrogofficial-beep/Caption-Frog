@@ -1,4 +1,5 @@
 'use client';
+import { toast } from '../lib/toast';
 import useConfirm from './useConfirm';
 import useTimelineZoom from './useTimelineZoom';
 import { useState, useRef } from 'react';
@@ -13,7 +14,8 @@ const isStyled = s => Object.entries(s || {}).some(([k, x]) => x !== undefined &
 export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disabled, st, fname, onSuccess, onOpenCaption }) {
     const [ask, confirmation] = useConfirm();
     const {ref: wordScroll, zoom, change} = useTimelineZoom();
-    const [selected, setSelected] = useState(null), [message, setMessage] = useState(''), [newWord, setNewWord] = useState(''), [done, setDone] = useState('');
+    const [selected, setSelected] = useState(null), [newWord, setNewWord] = useState(''), [done, setDone] = useState('');
+    const setMessage = message => { if (message) toast(message, 'error'); };
     const [multi, setMulti] = useState(false), [picked, setPicked] = useState([]), [perWord, setPerWord] = useState({});
     const { draft, setDraft, touched, setTouched, update } = useStyleDraft(multi);
     const [i, j] = selected || [-1, -1]; const c = caps[i], w = c?.words[j];
@@ -60,7 +62,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
         if (next === caps) { setMessage('Use one word and valid times within the neighbouring word boundaries. Shorten or move adjacent words first.'); return; }
         const style = toWordStyle(draft);
         onCommit(next.map((cap, a) => a === i ? { ...cap, words: cap.words.map((word, b) => b === j ? { ...word, style } : word) } : cap));
-        discard(); onSuccess?.('Word updated successfully.');
+        discard(); onSuccess?.('Word updated successfully.', true);
     };
     const applyMany = async () => {
         if (disabled || !picked.length) return;
@@ -77,7 +79,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
         const next = insertWord(caps, i, j, newWord, duration);
         if (next === caps) { setMessage('Enter one word. If there is no gap, shorten this word’s end or move the next word’s start to leave at least 0.05 seconds.'); return; }
         if (!(await ask(`Insert “${newWord}” after the selected word?`, 'Add word'))) return;
-        onCommit(next); discard(); onSuccess?.('Word added successfully.');
+        onCommit(next); discard(); onSuccess?.('Word added successfully.', true);
     };
 
     // Live preview: the sentence(s) of the selected word(s), with the pending style applied to them.
@@ -127,6 +129,6 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
             <div className="cf-word-save-actions cf-sticky-actions"><button type="button" className="btn ghost sm" onClick={async () => { if (!dirty() || await ask('Discard your unsaved changes to this word?', 'Discard changes')) discard(); }}>Don’t save</button><button type="button" className="btn sm" disabled={disabled} onClick={apply}>Save word</button></div>
         </div>}
 
-        {message && <dialog className="cf-check" aria-label="Please check this word" ref={el => { if (el && !el.open) el.showModal(); }} onClick={e => { if (e.target === e.currentTarget) setMessage(''); }} onCancel={e => { e.preventDefault(); e.stopPropagation(); setMessage(''); }}><div className="sheet"><h3>Please check</h3><p role="alert">{message}</p><button type="button" className="btn wide" autoFocus onClick={() => setMessage('')}>OK</button></div></dialog>}
+
     </div>;
 }
