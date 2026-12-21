@@ -1,5 +1,6 @@
 'use client';
 import useConfirm from './useConfirm';
+import useTimelineZoom from './useTimelineZoom';
 import { useState, useRef } from 'react';
 import { editWord, insertWord, fmt } from '../lib/editing';
 import ColorField from './ColorField';
@@ -11,6 +12,7 @@ const isStyled = s => Object.entries(s || {}).some(([k, x]) => x !== undefined &
 
 export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disabled, st, fname, onSuccess }) {
     const [ask, confirmation] = useConfirm();
+    const {ref: wordScroll, zoom, change} = useTimelineZoom();
     const [selected, setSelected] = useState(null), [message, setMessage] = useState(''), [newWord, setNewWord] = useState(''), [done, setDone] = useState('');
     const [multi, setMulti] = useState(false), [picked, setPicked] = useState([]), [perWord, setPerWord] = useState({});
     const { draft, setDraft, touched, setTouched, update } = useStyleDraft(multi);
@@ -99,7 +101,8 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
             <button type="button" className={'btn sm' + (multi ? '' : ' ghost')} aria-pressed={multi} onClick={() => setMode(true)}>Multiple words</button>
             {multi && <><button type="button" className="btn ghost sm" onClick={() => { setPicked(flat); lastPick.current = null; }}>Select all</button><button type="button" className="btn ghost sm" disabled={!picked.length} onClick={() => { setPicked([]); lastPick.current = null; }}>Clear</button></>}
         </div>
-        <div className="cf-word-track" aria-label="Individual word timeline">{caps.map((cap, a) => cap.words.map((v, b) => { const on = (a === i && b === j) || pickedKeys.has(key(a, b)); return <button type="button" key={key(a, b)} className={'btn ghost sm' + (on ? ' cf-word-selected' : '') + (isStyled(v.style) ? ' cf-word-styled' : '')} title={isStyled(v.style) ? 'Custom style added' : undefined} aria-pressed={on} onClick={e => choose(a, b, e)}>{v.t}<small>{fmt(v.s)} – {fmt(v.e)}</small></button>; }))}</div>
+        <div className="cf-tlz-bar" role="group" aria-label="Word zoom"><button type="button" className="btn ghost sm" disabled={zoom <= 1} onClick={() => change(.5)}>−</button><span>{zoom.toFixed(1)}×</span><button type="button" className="btn ghost sm" disabled={zoom >= 16} onClick={() => change(2)}>+</button></div>
+        <div className="cf-word-track cf-word-zoom" ref={wordScroll} style={{'--word-zoom': zoom}} aria-label="Individual word timeline">{caps.map((cap, a) => cap.words.map((v, b) => { const on = (a === i && b === j) || pickedKeys.has(key(a, b)); return <button type="button" key={key(a, b)} className={'btn ghost sm' + (on ? ' cf-word-selected' : '') + (isStyled(v.style) ? ' cf-word-styled' : '')} title={isStyled(v.style) ? 'Custom style added' : undefined} aria-pressed={on} onClick={e => choose(a, b, e)}>{v.t}<small>{fmt(v.s)} – {fmt(v.e)}</small></button>; }))}</div>
 
         {(multi ? picked.length > 0 : !!w) && <WordsPreview rows={rows} more={capIdx.length - rows.length} label={label} st={st} fname={fname} />}
         {multi && picked.length === 0 && <p className="mute">Select one or more words above to start styling.</p>}
