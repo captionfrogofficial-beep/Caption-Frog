@@ -82,7 +82,8 @@ function smoothScrollTo(el, duration = 520) {
     const o = getComputedStyle(box).overflowY;
     if ((o === 'auto' || o === 'scroll') && box.scrollHeight > box.clientHeight + 1) containers.push(box);
   }
-  containers.push(root);
+  // Inside a bottom sheet only the sheet scrolls, never the page behind it.
+  if (!el.closest('.cf-sheet')) containers.push(root);
   const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
   const clamp = (sc, y) => Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, y));
   const top = sc => sc === root ? 0 : sc.getBoundingClientRect().top + sc.clientTop;
@@ -1180,6 +1181,20 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const pendingExport = exportResult?.file === file && exportResult?.blob?.size && cachedExport === exportResult && downloadedExport?.blob !== exportResult.blob ? exportResult : null;
   const downloadLabel = previousExport && pendingExport && previousExport.blob === pendingExport.blob ? 'Download now' : 'Previous download';
   const closeExport = () => { setExportOpen(false); };
+  // While rendering: keep the screen awake and ask before a reload or close throws the progress away.
+  useEffect(() => {
+    if (!exporting) return undefined;
+    let lock = null, done = false;
+    const wake = async () => {
+      if (done || document.hidden) return;
+      try { const next = await navigator.wakeLock?.request('screen'); if (done) next?.release(); else lock = next; } catch (e) { /* not supported or battery saver */ }
+    };
+    const onLeave = e => { e.preventDefault(); e.returnValue = ''; };
+    wake();
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('beforeunload', onLeave);
+    return () => { done = true; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', wake); window.removeEventListener('beforeunload', onLeave); };
+  }, [exporting]);
   // Tell a user who switched tabs/apps that the video is waiting, and warn before leaving with an undownloaded video.
   useEffect(() => {
     if (!pendingExport) return;
