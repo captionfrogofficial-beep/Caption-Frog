@@ -43,8 +43,12 @@
   gap: 4px;
   min-width: 0;
 }
-.cf-tlz-side.left { justify-content: flex-start; }
-.cf-tlz-side.right { justify-content: flex-end; }
+.cf-tlz-side.left {
+  justify-content: flex-start;
+}
+.cf-tlz-side.right {
+  justify-content: flex-end;
+}
 
 @media (max-width: 900px) {
   /* Mobile: [ + Add · Edit words ]  [ − 1.0× + ]  [ Style timeline ] on one line under the video. */
@@ -69,8 +73,13 @@
     padding: 2px 0;
     font-size: 16px;
   }
-  .app .cf-tlz-bar.with-actions .cf-tlz-side { flex-wrap: wrap; row-gap: 4px; }
-  .app .cf-tlz-bar.with-actions .cf-previous-download { max-width: 100%; }
+  .app .cf-tlz-bar.with-actions .cf-tlz-side {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .app .cf-tlz-bar.with-actions .cf-previous-download {
+    max-width: 100%;
+  }
 }
 
 /* Timeline zoom scrolling still works (touch, trackpad, Shift + wheel, drag) but the native scrollbar is hidden. */
@@ -105,7 +114,10 @@
   background: rgba(255, 190, 40, 0.13);
   box-shadow: 0 0 0 2px #3b82f6;
 }
-.crow.live.picked .cn { background: #f5a524; color: #2a1a00; }
+.crow.live.picked .cn {
+  background: #f5a524;
+  color: #2a1a00;
+}
 .cf-hl-legend {
   display: flex;
   flex-wrap: wrap;
@@ -123,5 +135,310 @@
   border-radius: 3px;
   vertical-align: -1px;
 }
-.cf-hl-legend .dot.play { background: #f5a524; }
-.cf-hl-legend .dot.pick { background: #3b82f6; }
+.cf-hl-legend .dot.play {
+  background: #f5a524;
+}
+.cf-hl-legend .dot.pick {
+  background: #3b82f6;
+}
+
+/* =====================================================================
+   Phone bottom sheets (<= 900px only). Desktop is untouched.
+   1) Style sheet: Styles / Fonts / Motion / Adjust (components/BottomSheet.js)
+   2) Picker sheet: Quick style / Font / Animation opened from Edit words or Style timeline
+   ===================================================================== */
+.cf-sheet,
+.cf-visual-dialog .cf-sheet-grab {
+  display: none;
+}
+
+@keyframes cf-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes cf-sheet-down {
+  from {
+    transform: translateY(var(--drag-dy, 0px));
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes cf-sheet-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cf-sheet-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  /* ---- shared look ---- */
+  .cf-sheet-grab {
+    display: grid;
+    place-items: center;
+    flex: none;
+    height: 26px;
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .cf-sheet-grab > i {
+    display: block;
+    width: 42px;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--mute);
+    opacity: 0.55;
+  }
+
+  /* ---- 1) Style bottom sheet (not modal: the video above stays visible) ---- */
+  .cf-sheet {
+    --sheet-h: min(46dvh, 440px, calc(var(--cf-visible-height, 100dvh) - 24px));
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(
+      var(--cf-visible-top, 0px) + var(--cf-visible-height, 100dvh) -
+        var(--sheet-h)
+    );
+    height: var(--sheet-h);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background: var(--panel, var(--bg2));
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45);
+    outline: none;
+    animation: cf-sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition:
+      height 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+      top 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+  .cf-sheet.is-tall {
+    --sheet-h: min(86dvh, calc(var(--cf-visible-height, 100dvh) - 48px));
+  }
+  .cf-sheet.is-closing {
+    animation: cf-sheet-down 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+    pointer-events: none;
+  }
+  .cf-sheet-head {
+    flex: none;
+  }
+  .cf-sheet-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .cf-sheet-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .cf-sheet-tabs .tab {
+    min-height: 38px;
+    padding: 4px 2px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .cf-sheet-close {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .cf-sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .cf-sheet-body > .pbody {
+    padding: 8px 12px 18px;
+  }
+
+  /* Launcher cards that replace the long Style page on phones */
+  .cf-style-launch-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .cf-launch-card {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    padding: 12px 12px;
+    text-align: left;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .cf-launch-card strong {
+    font-size: 15px;
+  }
+  .cf-launch-card small {
+    color: var(--mute);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cf-launch-card.on {
+    border-color: var(--acc);
+    box-shadow: 0 0 0 1px var(--acc);
+  }
+
+  /* ---- 2) Picker bottom sheet: replaces a modal opened on top of another modal ---- */
+  dialog.cf-word-dialog.cf-visual-dialog {
+    --sheet-h: min(76dvh, calc(var(--cf-visible-height, 100dvh) - 28px));
+    position: fixed;
+    inset: auto;
+    left: 0;
+    right: 0;
+    top: calc(
+      var(--cf-visible-top, 0px) + var(--cf-visible-height, 100dvh) -
+        var(--sheet-h)
+    );
+    width: 100%;
+    max-width: 100%;
+    height: var(--sheet-h);
+    max-height: var(--sheet-h);
+    margin: 0;
+    transform: none;
+    overflow: hidden;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45);
+  }
+  dialog.cf-word-dialog.cf-visual-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    animation: cf-sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  dialog.cf-word-dialog.cf-visual-dialog[open]::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+    animation: cf-sheet-fade-in 0.25s ease;
+  }
+  dialog.cf-word-dialog.cf-visual-dialog.is-closing {
+    animation: cf-sheet-down 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+    pointer-events: none;
+  }
+  dialog.cf-word-dialog.cf-visual-dialog.is-closing::backdrop {
+    animation: cf-sheet-fade-out 0.22s ease forwards;
+  }
+  .cf-visual-dialog .cf-sheet-grab {
+    display: grid;
+  }
+  dialog.cf-word-dialog.cf-visual-dialog .cf-word-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-top: 0;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .cf-visual-dialog .cf-word-dialog-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-top: 0;
+    background: var(--surface, var(--bg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-sheet,
+  dialog.cf-word-dialog.cf-visual-dialog[open],
+  dialog.cf-word-dialog.cf-visual-dialog[open]::backdrop {
+    animation-duration: 0.01ms;
+  }
+  .cf-sheet {
+    transition: none;
+  }
+}
+
+/* The style categories row keeps swiping sideways inside the sheet too. */
+@media (max-width: 900px) {
+  .cf-sheet .style-filters {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    height: auto !important;
+    max-height: none !important;
+    gap: 8px;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cf-sheet .style-filters .tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap;
+  }
+}
+
+/* ===== Final sheet sizing + Captions sheet (phone only) ===== */
+@media (max-width: 900px) {
+  /* Sheets open to about 80% of the screen; drag the grabber up for a taller sheet. */
+  .cf-sheet {
+    --sheet-h: min(80dvh, calc(var(--cf-visible-height, 100dvh) - 56px));
+  }
+  .cf-sheet.is-tall {
+    --sheet-h: min(94dvh, calc(var(--cf-visible-height, 100dvh) - 20px));
+  }
+  dialog.cf-word-dialog.cf-visual-dialog {
+    --sheet-h: min(80dvh, calc(var(--cf-visible-height, 100dvh) - 28px));
+  }
+  .cf-sheet-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 4px 2px;
+    font-size: 16px;
+    line-height: 1.2;
+  }
+  .cf-caps-launch {
+    padding-top: 10px;
+  }
+  .cf-sheet-caps .crow {
+    scroll-margin-top: 8px;
+  }
+}
