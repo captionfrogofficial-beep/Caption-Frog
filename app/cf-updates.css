@@ -499,3 +499,9 @@
   .app .cf-sheet .style-body .mobile-style-nav { position: sticky; top: 0 !important; margin: 0 0 6px; padding: 2px 0 6px; background: var(--panel); }
   .app .cf-sheet .style-body :is(#style-presets, #style-fonts, #style-motion, #style-controls) { scroll-margin-top: 54px; }
 }
+/* Dragged up, a sheet reaches the very top of the screen */
+@media (max-width: 900px) {
+  .cf-sheet.is-tall, dialog.cf-word-dialog.cf-visual-dialog.is-tall { --sheet-h: var(--cf-visible-height, 100dvh); border-radius: 0; }
+  .cf-sheet.is-tall { z-index: 3000; }
+  .cf-sheet.is-tall .cf-sheet-head, dialog.cf-visual-dialog.is-tall .cf-sheet-head { padding-top: env(safe-area-inset-top, 0px); }
+}

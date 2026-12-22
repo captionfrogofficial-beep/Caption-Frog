@@ -19,7 +19,7 @@ export default function useProgressive(total, resetKey, step = 30, first = 24) {
         if (!e.isIntersecting) return false;
         const fonts = marker.closest('.style-body')?.querySelector('#style-fonts');
         if (!fonts) return true;
-        const panel = marker.closest('.panel');
+        const panel = marker.closest('.cf-sheet-body') || marker.closest('.panel');
         const top = panel && /^(auto|scroll)$/.test(getComputedStyle(panel).overflowY) ? Math.max(0, panel.getBoundingClientRect().top) : 0;
         const margin = parseFloat(getComputedStyle(fonts).scrollMarginTop) || 0;
         return fonts.getBoundingClientRect().top > top + margin + 24;
