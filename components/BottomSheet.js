@@ -1,4 +1,5 @@
 'use client';
+import useBackClose from '../lib/useBackClose';
 import { useEffect, useRef, useState } from 'react';
 import useSheetDrag from './useSheetDrag';
 
@@ -7,6 +8,7 @@ import useSheetDrag from './useSheetDrag';
 export default function BottomSheet({ open, onClose, label, tabs, bodyKey, className = '', children }) {
   const [mounted, setMounted] = useState(open), [closing, setClosing] = useState(false), [tall, setTall] = useState(false);
   const ref = useRef(null), returnTo = useRef(null);
+  useBackClose(open, onClose);
   useEffect(() => {
     if (open) { returnTo.current = document.activeElement; setClosing(false); setMounted(true); return undefined; }
     if (!mounted) return undefined;
@@ -27,8 +29,8 @@ export default function BottomSheet({ open, onClose, label, tabs, bodyKey, class
   return (
     <div ref={ref} role="dialog" aria-modal="false" aria-label={label} tabIndex={-1} className={'cf-sheet ' + className + (tall ? ' is-tall' : '') + (closing ? ' is-closing' : '')}
       onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
-      <div className="cf-sheet-head">
-        <div className="cf-sheet-grab" onPointerDown={drag.onPointerDown} onDoubleClick={() => setTall(v => !v)}><i aria-hidden="true" /></div>
+      <div className="cf-sheet-head" onPointerDown={e => { if (!e.target.closest('button')) drag.onPointerDown(e); }}>
+        <div className="cf-sheet-grab" onDoubleClick={() => setTall(v => !v)}><i aria-hidden="true" /></div>
         <div className="cf-sheet-bar">{view.tabs}<button type="button" className="cf-sheet-close" aria-label={'Close ' + label} onClick={onClose}>×</button></div>
       </div>
       <div className="cf-sheet-body" key={view.bodyKey}>{view.children}</div>

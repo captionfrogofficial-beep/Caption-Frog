@@ -1,4 +1,5 @@
 'use client';
+import useBackClose from '../lib/useBackClose';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { STYLES, STYLE_GROUPS, FONTS, ANIMS, matchesStyleGroup } from '../lib/styles';
 import { isPremium } from '../lib/premium-motion';
@@ -19,6 +20,7 @@ export function VisualPicker({ kind, value = '', onPick, label, hindi = false })
   const finish = () => { ref.current?.close(); setOpen(false); setClosing(false); trigger.current?.focus(); };
   // Phone: this picker is a bottom sheet over the editor dialog, so it slides down before it closes.
   const close = () => { if (closing) return; if (sheetMode()) { setClosing(true); setTimeout(finish, 230); } else finish(); };
+  useBackClose(open, close);
   const drag = useSheetDrag(() => ref.current, { onDismiss: close });
   const [pickedStyle, setPickedStyle] = useState(null);
   const animName = id => ANIMS.find(([a]) => a === id)?.[1];

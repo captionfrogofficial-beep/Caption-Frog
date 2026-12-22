@@ -1,4 +1,5 @@
 'use client';
+import useBackClose from '../lib/useBackClose';
 import { useEffect, useRef, useState } from 'react';
 import { FONTS } from '../lib/styles';
 import CaptionStylePreview from './CaptionStylePreview';
@@ -7,6 +8,7 @@ const PAGE = 36;
 
 // Home screen: opens a whole caption collection so the person can pick any style in it, then upload a video.
 export default function StyleCategoryModal({ category, onClose, onPick }) {
+  useBackClose(true, onClose);
   const ref = useRef(null);
   const [limit, setLimit] = useState(PAGE);
   const [q, setQ] = useState('');

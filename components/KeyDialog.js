@@ -1,8 +1,10 @@
 'use client';
+import useBackClose from '../lib/useBackClose';
 import { useEffect, useState } from 'react';
 import { clearKey, getKey, setKey, transferLink } from '../lib/keystore';
 
 export default function KeyDialog({ open, onClose, onChange }) {
+  useBackClose(open, onClose);
     const [v, setV] = useState('');
     const [show, setShow] = useState(false);
     const [saved, setSaved] = useState('');

@@ -1,4 +1,5 @@
 'use client';
+import useBackClose from '../lib/useBackClose';
 import { useEffect, useRef } from 'react';
 
 // Asks for a video after a style or font is picked on the Home screen. The Upload button opens the file picker straight from the click.
@@ -7,6 +8,7 @@ export default function UploadPrompt({ choice, busy, error, onCancel, onUpload }
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
   const cancel = () => { if (busy) return; ref.current?.close(); onCancel(); };
   const what = choice.kind === 'font' ? 'font' : 'caption style';
+  useBackClose(true, () => { if (!busy) cancel(); });
   return (
     <dialog ref={ref} className="cf-word-dialog cf-confirm-dialog" aria-label="Upload a video" onCancel={e => { e.preventDefault(); cancel(); }}>
       <div className="cf-word-dialog-body">

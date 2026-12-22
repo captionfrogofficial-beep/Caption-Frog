@@ -1,4 +1,5 @@
 'use client';
+import useBackClose from '../lib/useBackClose';
 import { useEffect, useState } from 'react';
 
 // Set these in .env.local (all optional):
@@ -39,6 +40,7 @@ export function DonateCard({ title = 'Help independent creators keep creating' }
 }
 
 export function DonateModal({ open, onClose, children }) {
+  useBackClose(open, onClose);
     useEffect(() => {
         if (!open) return;
         const k = (e) => e.key === 'Escape' && onClose();

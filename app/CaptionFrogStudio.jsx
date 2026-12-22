@@ -590,7 +590,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   });
   function selectEditorTab(key) {
     setPanel(key);
-    if (key === 'caps') setCapsSheet(true);
+    setCapsSheet(key !== 'gen');
     if (key === 'projects') refreshProjects();
     if (key === 'gen' && window.matchMedia('(max-width: 900px)').matches) {
       setPreviewHidden(false);
@@ -979,9 +979,17 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   // Phone: the caption editor opens in a bottom sheet (70-80% of the screen). Desktop keeps the side panel.
   const [capsSheet, setCapsSheet] = useState(false);
   const capsSheetOpen = compactTimeline && panel === 'caps' && capsSheet && caps.length > 0;
-  useEffect(() => { if (panel !== 'caps' || !compactTimeline) setCapsSheet(false); }, [panel, compactTimeline]);
+  useEffect(() => { if (panel === 'gen' || !compactTimeline) setCapsSheet(false); }, [panel, compactTimeline]);
   useEffect(() => { setCapsSheet(false); }, [projectId]);
   const [capModal, setCapModal] = useState(null);
+  useEffect(() => {
+    if (!capsSheetOpen) return undefined;
+    const id = setTimeout(() => {
+      const at = ci >= 0 ? ci : caps.reduce((found, c, i) => (c.start <= t ? i : found), 0);
+      document.querySelector(`.cf-sheet .crow[data-cap="${at}"]`)?.scrollIntoView({ block: 'center', behavior: 'auto' });
+    }, 80);
+    return () => clearTimeout(id);
+  }, [capsSheetOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const openCap = (i, j) => {
     if (!capsRef.current[i]) return;
     setSel(i);
@@ -1150,7 +1158,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           {headerMenu && <div className="header-menu" id="header-more-options">
             <div className="header-menu-title">More options</div><div className="menu-theme"><ThemeToggle showLabel /></div><button type="button" disabled={!!busy} onClick={browseVideo}><HeaderIcon name="video" />New video</button>
             {editorVisible && <>
-              <button type="button" onClick={() => { openFeedback('editor'); setHeaderMenu(false); }}><HeaderIcon name="feedback" />Feedback</button><button type="button" disabled={!!busy} onClick={() => { setPanel('projects'); refreshProjects(); setHeaderMenu(false); }}><HeaderIcon name="folder" />My Projects</button><button type="button" disabled={!!busy} onClick={resetEditing}><HeaderIcon name="undo" />Reset current editing</button><button type="button" disabled={!hist.past.length} onClick={() => { undo(); toast('Undo done', 'info'); setHeaderMenu(false); }}><HeaderIcon name="undo" />Undo</button>
+              <button type="button" onClick={() => { openFeedback('editor'); setHeaderMenu(false); }}><HeaderIcon name="feedback" />Feedback</button><button type="button" disabled={!!busy} onClick={() => { setCapsSheet(true); setPanel('projects'); refreshProjects(); setHeaderMenu(false); }}><HeaderIcon name="folder" />My Projects</button><button type="button" disabled={!!busy} onClick={resetEditing}><HeaderIcon name="undo" />Reset current editing</button><button type="button" disabled={!hist.past.length} onClick={() => { undo(); toast('Undo done', 'info'); setHeaderMenu(false); }}><HeaderIcon name="undo" />Undo</button>
               <button type="button" disabled={!hist.future.length} onClick={() => { redo(); toast('Redo done', 'info'); setHeaderMenu(false); }}><HeaderIcon name="redo" />Redo</button>
               {note && <button type="button" onClick={() => { setNoteOpen(true); setHeaderMenu(false); }}><HeaderIcon name="feedback" />Last caption message</button>}
               {err && <button type="button" onClick={() => { setErrorOpen(true); setHeaderMenu(false); }}><HeaderIcon name="alert" />Last error</button>}
@@ -1269,6 +1277,9 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     </>
   );
 
+  const SHEET_TITLES = { caps: 'Captions', style: 'Style', frame: 'Frame', projects: 'My Projects' };
+  const sheetPanel = compactTimeline && !!SHEET_TITLES[panel] && (panel !== 'caps' || caps.length > 0);
+  const sheetOpen = sheetPanel && capsSheet && editorVisible;
   const capsSec = (
     <>
       {caps.length ? (
@@ -1369,6 +1380,32 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     </>
   );
   // ---------------- editor ----------------
+  const styleSec = (
+    <div className="pbody style-body">
+      <nav className="mobile-style-nav" aria-label="Style sections">{[["style-presets", "Styles"], ["style-fonts", "Fonts"], ["style-motion", "Motion"], ["style-controls", "Adjust"]].map(([id, label]) => <button key={id} type="button" className="tab" onClick={() => smoothScrollTo(document.getElementById(id))}>{label}</button>)}</nav>
+      {stylesSec}{fontsSec}{motionSec}{adjustSec}
+    </div>
+  );
+  const frameSec = (
+    <div className="pbody">
+      <div className="lbl">Frame</div>
+      <div className="frames">
+        {FRAMES.map((f) => (
+          <button key={f.id} className={'frm' + (frameId === f.id ? ' on' : '')} onClick={() => setFrameId(f.id)}>
+            <span className="shape" style={{ aspectRatio: f.w ? f.w / f.h : dims.w / dims.h }} /><b>{f.name}</b><small>{f.sub}</small>
+          </button>
+        ))}
+      </div>
+      <div className="lbl">When the video does not fill the frame</div>
+      <div className="chips">{FITS.map(([v, n]) => <button key={v} disabled={!framed} className={'tab' + (fit === v && framed ? ' on' : '')} onClick={() => setFit(v)}>{n}</button>)}</div>
+      <div className="lbl">Quality</div>
+      <div className="chips">{['original', 720, 1080, 2160].map((q) => <button key={q} className={'tab' + (quality === q ? ' on' : '')} onClick={() => setQuality(q)}>{q === 'original' ? 'Original' : q === 2160 ? '4K' : `${q}p`}</button>)}</div>
+      <p className="mute">Output: {out.W}×{out.H} · MP4 · CRF 18 · original audio</p>
+      <button className="btn wide" disabled={!caps.length || (!!busy && !exporting)} onClick={() => { if (!exporting) setExportError(''); setExportOpen(true); }}>Export video</button>
+      {!compactTimeline && <DonateCard />}
+    </div>
+  );
+  const projectsSec = (<div className="pbody"><h3>My Projects</h3><p className="mute">Projects are stored on this device. Save and return to the project library to switch videos.</p><p role="status">{storageNote || (saving ? 'Saving…' : 'Auto-save enabled for local projects')}</p>{savedExport && <div className="local-project"><div><strong>Last exported video</strong><small>{savedExport.name}</small></div><button className="btn sm" onClick={() => downloadExport(savedExport)}>Download</button></div>}{projects.map(p => <div className="local-project" key={p.id}><span className="project-symbol" aria-hidden="true">▣</span><div className="project-info"><strong>{p.name}</strong><small>{p.id === projectId ? 'Current project' : `${p.hist?.cur?.length || 0} captions`}</small><small>{formatProjectDate(p.updated)}</small><details><summary>Project ID</summary><code className="project-id">{p.id}</code></details></div><button className="btn ghost sm" disabled={!!busy} onClick={() => removeProject(p.id)}>Delete</button></div>)}<button className="btn wide" disabled={!!busy} onClick={leaveProject}>Save & open project library</button></div>);
   return (
     <>
       {header}
@@ -1458,7 +1495,6 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
             ))}
           </div>
 
-          {panel === 'projects' && <div className="pbody"><h3>My Projects</h3><p className="mute">Projects are stored on this device. Save and return to the project library to switch videos.</p><p role="status">{storageNote || (saving ? 'Saving…' : 'Auto-save enabled for local projects')}</p>{savedExport && <div className="local-project"><div><strong>Last exported video</strong><small>{savedExport.name}</small></div><button className="btn sm" onClick={() => downloadExport(savedExport)}>Download</button></div>}{projects.map(p => <div className="local-project" key={p.id}><span className="project-symbol" aria-hidden="true">▣</span><div className="project-info"><strong>{p.name}</strong><small>{p.id === projectId ? 'Current project' : `${p.hist?.cur?.length || 0} captions`}</small><small>{formatProjectDate(p.updated)}</small><details><summary>Project ID</summary><code className="project-id">{p.id}</code></details></div><button className="btn ghost sm" disabled={!!busy} onClick={() => removeProject(p.id)}>Delete</button></div>)}<button className="btn wide" disabled={!!busy} onClick={leaveProject}>Save & open project library</button></div>}
           {panel === 'gen' && (
             <div className="pbody">
               <div className="project-status" role="status">{storageNote || (saving ? "Saving project…" : projectId ? "Local project · auto-save enabled" : "Session only · not saved")}</div><div className="lbl">Caption language</div>
@@ -1470,48 +1506,21 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
             </div>
           )}
 
-          {panel === 'caps' && (compactTimeline && caps.length > 0 ? (
+          {!sheetPanel && panel === 'caps' && <div className="pbody">{capsSec}</div>}
+          {!sheetPanel && panel === 'style' && styleSec}
+          {!sheetPanel && panel === 'frame' && frameSec}
+          {!sheetPanel && panel === 'projects' && projectsSec}
+          {sheetPanel && (
             <div className="pbody cf-caps-launch">
-              <button type="button" className="btn wide" aria-haspopup="dialog" aria-expanded={capsSheetOpen} onClick={() => setCapsSheet(true)}>Edit captions ({caps.length})</button>
-              <p className="mute">Your captions open from the bottom. Tap a caption on the timeline to edit just that one.</p>
-            </div>
-          ) : (
-            <div className="pbody">
-              {capsSec}
-            </div>
-          ))}
-
-          {panel === 'style' && (
-            <div className="pbody style-body">
-              <nav className="mobile-style-nav" aria-label="Style sections">{[["style-presets", "Styles"], ["style-fonts", "Fonts"], ["style-motion", "Motion"], ["style-controls", "Adjust"]].map(([id, label]) => <button key={id} type="button" className="tab" onClick={() => smoothScrollTo(document.getElementById(id))}>{label}</button>)}</nav>
-              {stylesSec}{fontsSec}{motionSec}{adjustSec}
+              {panel === 'frame' && <DonateCard />}
+              <button type="button" className="btn wide" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => setCapsSheet(true)}>{panel === 'caps' ? `Edit captions (${caps.length})` : `Open ${SHEET_TITLES[panel]}`}</button>
             </div>
           )}
-
-          {panel === 'frame' && (
-            <div className="pbody">
-              <div className="lbl">Frame</div>
-              <div className="frames">
-                {FRAMES.map((f) => (
-                  <button key={f.id} className={'frm' + (frameId === f.id ? ' on' : '')} onClick={() => setFrameId(f.id)}>
-                    <span className="shape" style={{ aspectRatio: f.w ? f.w / f.h : dims.w / dims.h }} /><b>{f.name}</b><small>{f.sub}</small>
-                  </button>
-                ))}
-              </div>
-              <div className="lbl">When the video does not fill the frame</div>
-              <div className="chips">{FITS.map(([v, n]) => <button key={v} disabled={!framed} className={'tab' + (fit === v && framed ? ' on' : '')} onClick={() => setFit(v)}>{n}</button>)}</div>
-              <div className="lbl">Quality</div>
-              <div className="chips">{['original', 720, 1080, 2160].map((q) => <button key={q} className={'tab' + (quality === q ? ' on' : '')} onClick={() => setQuality(q)}>{q === 'original' ? 'Original' : q === 2160 ? '4K' : `${q}p`}</button>)}</div>
-              <p className="mute">Output: {out.W}×{out.H} · MP4 · CRF 18 · original audio</p>
-              <button className="btn wide" disabled={!caps.length || (!!busy && !exporting)} onClick={() => { if (!exporting) setExportError(''); setExportOpen(true); }}>Export video</button>
-              <DonateCard />
-            </div>
-          )}
+          <BottomSheet open={sheetOpen} onClose={() => setCapsSheet(false)} label={SHEET_TITLES[panel] || 'Panel'} bodyKey={panel} className="cf-caps-sheet"
+            tabs={<strong className="cf-sheet-title">{SHEET_TITLES[panel]}{panel === 'caps' && <span className="mute"> · {caps.length}</span>}</strong>}>
+            {panel === 'caps' ? <div className="pbody cf-sheet-caps">{capsSec}</div> : panel === 'style' ? styleSec : panel === 'frame' ? frameSec : panel === 'projects' ? projectsSec : null}
+          </BottomSheet>
         </section>
-        <BottomSheet open={capsSheetOpen} onClose={() => setCapsSheet(false)} label="Captions" bodyKey="caps" className="cf-caps-sheet"
-          tabs={<strong className="cf-sheet-title">Captions <span className="mute">· {caps.length}</span></strong>}>
-          <div className="pbody cf-sheet-caps">{capsSec}</div>
-        </BottomSheet>
       </div>
       <ToastHost />{dialogs}{confirmation}{success && !wordPopup && !stylePopup && <div className="cf-action-success" role="status" aria-live="polite">✓ {success}</div>}
     </>
