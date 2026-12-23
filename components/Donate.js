@@ -11,7 +11,7 @@ const NAME = process.env.NEXT_PUBLIC_UPI_NAME || 'CaptionFrog';
 const PAGE = process.env.NEXT_PUBLIC_DONATE_URL || '';
 const upiLink = UPI ? `upi://pay?pa=${encodeURIComponent(UPI)}&pn=${encodeURIComponent(NAME)}&cu=INR&tn=${encodeURIComponent('CaptionFrog support')}` : '';
 
-export function DonateCard({ title = 'Help independent creators keep creating' }) {
+export function DonateCard({ title = '☕ Buy us a coffee' }) {
     const [img, setImg] = useState(true);
     const [amount, setAmount] = useState(0);
     const paymentLink = upiLink && amount ? `${upiLink}&am=${amount}` : upiLink;
@@ -28,6 +28,7 @@ export function DonateCard({ title = 'Help independent creators keep creating' }
             </div>
             <div className="donate-body">
                 <b>{title}</b>
+                <p className="donate-pitch">CaptionFrog is built by an independent creator. A small tip keeps it running.</p>
                 <p>Enjoying CaptionFrog? Your optional support helps us keep improving the free editor.</p>
                 {UPI && <div className="donate-amounts">{[0, 49, 99, 199].map(a => <button key={a} className="btn ghost sm" aria-pressed={amount === a} onClick={() => { setAmount(a); setImg(false); setGen(''); }}>{a ? `₹${a}` : "Any amount"}</button>)}</div>}<div className="row" style={{ marginTop: 8 }}>
                     {upiLink && <a className="btn sm" href={paymentLink}>Pay with UPI app</a>}
@@ -40,7 +41,7 @@ export function DonateCard({ title = 'Help independent creators keep creating' }
 }
 
 export function DonateModal({ open, onClose, children }) {
-  useBackClose(open, onClose);
+    useBackClose(open, onClose);
     useEffect(() => {
         if (!open) return;
         const k = (e) => e.key === 'Escape' && onClose();

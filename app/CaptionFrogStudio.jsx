@@ -1109,6 +1109,15 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     trackDrag(e, (m) => setScale(Math.round(Math.min(250, Math.max(30, s.sc + (m.clientX - s.px) * 0.6)))));
   };
 
+  // Text box width (% of the video): drag a side handle and the words wrap inside it.
+  const startBox = side => e => {
+    if (!box.current) return;
+    const r = box.current.getBoundingClientRect();
+    const shownW = e.currentTarget.parentElement.getBoundingClientRect().width / r.width * 100;
+    const s = { px: e.clientX, w: Math.min(pos.w || 88, shownW) };
+    trackDrag(e, m => setPos(p => ({ ...p, w: Math.round(Math.min(95, Math.max(25, s.w + side * (m.clientX - s.px) / r.width * 200))) })));
+  };
+
   const cur = caps[ci];
   const dev = captionLang === 'hi' || caps.some(c => c.words.some(w => /[\u0900-\u097f]/.test(w.t)));
   const liveStyle = styleAt(st, pos, t); const liveScale = scale * (liveStyle.rangeSize || 100) / 100;
@@ -1133,7 +1142,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   const fontKey = JSON.stringify([...new Set([...wordFonts(caps, fname), ...rangeFonts(pos)])]);
   useEffect(() => { let alive = true; ensureFonts(JSON.parse(fontKey)).then(() => { if (alive) setFontRevision(n => n + 1); }); return () => { alive = false; }; }, [fontKey]);
   const measure = useMemo(() => typeof document === 'undefined' ? null : makeMeasure(), []);
-  const layout = useMemo(() => cur && measure ? captionLayout(shown, liveStyle, fname, F.w, out.W, out.H, liveScale, measure) : null, [cur, revealed, liveStyle, fname, F.w, out.W, out.H, liveScale, measure, fontRevision]);
+  const layout = useMemo(() => cur && measure ? captionLayout(shown, { ...liveStyle, boxW: pos.w }, fname, F.w, out.W, out.H, liveScale, measure) : null, [cur, revealed, liveStyle, pos.w, fname, F.w, out.W, out.H, liveScale, measure, fontRevision]);
   const displayScale = vh / out.H;
   const motion = captionMotion(liveStyle.anim, cur ? t - cur.start : 0);
 
@@ -1172,7 +1181,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
       </div>
       {editorVisible && <div className="cf-editor-nav"><button type="button" className="cf-back" disabled={!!busy} onClick={leaveProject}>← Home</button><button type="button" className="cf-reset" disabled={!!busy} onClick={resetEditing}>Reset</button><div className="cf-mobile-global" role="group" aria-label="Project history"><button type="button" className="ib" disabled={!hist.past.length} onClick={undo} title="Undo project edit" aria-label="Undo project edit"><HeaderIcon name="undo" /></button><button type="button" className="ib" disabled={!hist.future.length} onClick={redo} title="Redo project edit" aria-label="Redo project edit"><HeaderIcon name="redo" /></button></div><span className="cf-current-file" title={file?.name}>{file?.name}</span><button type="button" className="cf-new" disabled={!!busy} onClick={browseVideo}>+ New video</button></div>}
       {!editorVisible && <div className="cf-upload-bar" aria-hidden={!uploadBar}><button type="button" className="cf-upload-bar-btn" tabIndex={uploadBar ? 0 : -1} disabled={!!busy} onClick={browseVideo}>+ Upload video</button></div>}
-      <input ref={newInput} type="file" accept="video/*" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; const choice = homePick.current; homePick.current = null; selectVideo(f, choice); }} />
+      <input ref={newInput} type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.3gp" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; const choice = homePick.current; homePick.current = null; selectVideo(f, choice); }} />
       {!editorVisible && <PublicNav current="/" />}</header>
   );
   const cachedExport = exportResult && exportResult.file === file && exportResult.signature === exportSignature ? exportResult : (projectId && savedExport?.projectId === projectId && savedExport.signature === exportSignature ? savedExport : null);
@@ -1193,7 +1202,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     wake();
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('beforeunload', onLeave);
-    return () => { done = true; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', wake); window.removeEventListener('beforeunload', onLeave); };
+    return () => { done = true; lock?.release().catch(() => { }); document.removeEventListener('visibilitychange', wake); window.removeEventListener('beforeunload', onLeave); };
   }, [exporting]);
   // Tell a user who switched tabs/apps that the video is waiting, and warn before leaving with an undownloaded video.
   useEffect(() => {
@@ -1370,6 +1379,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
       <label className="lbl" htmlFor="caption-word-gap">Word spacing {(st.wordGap ?? 100) - 100}%</label><input id="caption-word-gap" type="range" min="-100" max="100" step="5" value={(st.wordGap ?? 100) - 100} onChange={e => upd('wordGap', 100 + +e.target.value)} />
       <label className="lbl" htmlFor="caption-line-gap">Line spacing {(st.lineGap ?? 100) - 100}%</label><input id="caption-line-gap" type="range" min="-100" max="100" step="5" value={(st.lineGap ?? 100) - 100} onChange={e => upd('lineGap', 100 + +e.target.value)} />
       <div className="lbl">Position X / Y (%) — or drag the caption on the video</div>
+      <label className="cf-boxw">Text box width: {pos.w || 88}%<input type="range" min="25" max="95" value={pos.w || 88} onChange={e => { const w = +e.target.value; setPos(p => ({ ...p, w })); }} /></label>
       <div className="f"><input type="number" min="0" max="100" value={Math.round(pos.x)} onChange={(e) => setPos({ ...pos, x: +e.target.value })} />
         <input type="number" min="0" max="100" value={Math.round(pos.y)} onChange={(e) => setPos({ ...pos, y: +e.target.value })} />
         <button className="btn ghost sm" onClick={async () => { if (await ask('Move the caption back to the default position (X 50%, Y 72%)? Position ranges in the style timeline are not changed.', 'Reset position')) { setPos(p => ({ ...p, x: 50, y: 72 })); toast('Caption position reset'); } }}>Reset</button></div>
@@ -1437,6 +1447,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                   onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); setDims({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight }); }}
                   onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); segmentEnd.current = null; setClipIndex(null); }} />
                 {seekNotice && <div key={seekNotice.id} className={"seek-feedback " + (seekNotice.action ? "seek-center" : seekNotice.side < 0 ? "seek-left" : "seek-right")} role="status"><HeaderIcon name={seekNotice.action || (seekNotice.side < 0 ? "undo" : "redo")} />{!seekNotice.action && <span>{seekNotice.side < 0 ? "−10s" : "+10s"}</span>}</div>}
+                {drag && <div className="cf-boxguide" aria-hidden="true" style={{ left: positionAt(pos, t).x + '%', width: (pos.w || 88) + '%' }} />}
                 {cur && layout && layout.lines.length > 0 && (
                   <div className={'cap' + (drag ? ' drag' : '')} onPointerDown={fullPreview ? undefined : startMove}
                     style={{
@@ -1455,7 +1466,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                         }}>{item.text}</span>;
                       }))}
                     </div>
-                    {!fullPreview && <span className="hdl" onPointerDown={startResize} />}
+                    {!fullPreview && <><span className="hdl" onPointerDown={startResize} /><span className="hdl-w left" title="Drag to change text box width" onPointerDown={startBox(-1)} /><span className="hdl-w right" title="Drag to change text box width" onPointerDown={startBox(1)} /></>}
                   </div>
                 )}
               </div>
@@ -1477,7 +1488,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                   <button ref={wordTrigger} type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setWordPopup(true)}>Edit words</button>
                 </>}
                 rightActions={<>
-                  {!busy && previousExport && <button type="button" className={"btn sm cf-previous-download" + (downloadLabel === "Download now" ? "" : " ghost")} onClick={() => downloadExport(previousExport)}>{downloadLabel}</button>}
+                  {!busy && previousExport && <button type="button" className={"btn sm cf-previous-download" + (downloadLabel === "Download now" ? "" : " ghost")} onClick={() => downloadExport(previousExport)}>{downloadLabel === 'Previous download' ? '⬇ Download last video' : '⬇ Download now'}</button>}
                   <button type="button" className="btn ghost sm" disabled={!!busy} aria-haspopup="dialog" onClick={() => setStylePopup(true)}>Style timeline</button>
                 </>} /></div>
           </>}
@@ -1494,7 +1505,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           {busy && (
             <div className="busy" role="status" aria-live="polite"><div className="mute">{busy}</div><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div>{exporting && <><ExportProgressWarning /><button type="button" className="btn ghost sm export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></>}</div>
           )}
-          {!compactTimeline && !busy && previousExport && <button type="button" className={"btn sm cf-previous-download" + (downloadLabel === "Download now" ? "" : " ghost")} onClick={() => downloadExport(previousExport)}>{downloadLabel}</button>}
+          {!compactTimeline && !busy && previousExport && <button type="button" className={"btn sm cf-previous-download" + (downloadLabel === "Download now" ? "" : " ghost")} onClick={() => downloadExport(previousExport)}>{downloadLabel === 'Previous download' ? '⬇ Download last video' : '⬇ Download now'}</button>}
           {err && !errorDismissed && <EditorNotice kind="error" text={err} onOpen={() => setErrorOpen(true)} onDismiss={() => setErrorDismissed(true)} />}
           {note && !noteDismissed && <EditorNotice text={note} onOpen={() => setNoteOpen(true)} onDismiss={() => setNoteDismissed(true)} />}
           {reviewWarnings.length > 0 && !reviewDismissed && <EditorNotice kind="warning" text={`${reviewWarnings.length} flagged entries · ${reviewWarnings.filter(w => w.omitted).length} not placed · Review recommended`} onOpen={() => setWarningOpen(true)} onDismiss={() => setReviewDismissed(true)} />}
