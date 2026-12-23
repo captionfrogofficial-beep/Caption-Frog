@@ -21,6 +21,7 @@ import MotionLook from '../components/MotionLook';
 import { toast } from '../lib/toast';
 import useProgressive from '../components/useProgressive';
 import BottomSheet from '../components/BottomSheet';
+import { CaptionWidth } from '../components/WordStyle';
 import UploadPrompt from '../components/UploadPrompt';
 import StyleCategoryModal from '../components/StyleCategoryModal';
 import Timeline from '../components/Timeline';
@@ -1142,6 +1143,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
   useEffect(() => { let alive = true; ensureFonts(JSON.parse(fontKey)).then(() => { if (alive) setFontRevision(n => n + 1); }); return () => { alive = false; }; }, [fontKey]);
   const measure = useMemo(() => typeof document === 'undefined' ? null : makeMeasure(), []);
   const layout = useMemo(() => cur && measure ? captionLayout(shown, { ...liveStyle, boxW: pos.w }, fname, F.w, out.W, out.H, liveScale, measure) : null, [cur, revealed, liveStyle, pos.w, fname, F.w, out.W, out.H, liveScale, measure, fontRevision]);
+  const capWidth = { w: pos.w || 75, setW: w => setPos(p => ({ ...p, w })), ratio: .06 * liveScale / 100 * out.H / out.W };
   const displayScale = vh / out.H;
   const motion = captionMotion(liveStyle.anim, cur ? t - cur.start : 0);
 
@@ -1498,6 +1500,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           </>}
           {capModal !== null && caps[capModal] && <dialog className="cf-word-dialog cf-cap-modal" aria-label="Edit caption" ref={el => { if (el && !el.open) el.showModal(); }} onCancel={e => { e.preventDefault(); setCapModal(null); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Edit caption</strong><button type="button" className="btn ghost sm" onClick={() => setCapModal(null)}>× Close</button></div><CapRow cap={caps[capModal]} key={capModal} i={capModal} issues={liveIssues[capModal]} active isLast={capModal === caps.length - 1}
             clipPlaying={playing && clipIndex === capModal} onSelect={selectCap} onPlay={playCap} onText={onText} onTime={onTime} onSplit={onSplit} onMerge={onMerge} onDel={onDel} onAdd={onAdd} onLock={async i => { const locked = !!capsRef.current[capModal]?.locked; if (!(await ask(locked ? 'Unlock this caption? It can be replaced the next time you regenerate captions.' : 'Lock this caption? Regenerating captions will keep its text and timing.', locked ? 'Unlock' : 'Lock'))) return; commit(capsRef.current.map((c, j) => j === i ? { ...c, locked: !c.locked } : c)); toast(locked ? 'Caption unlocked.' : 'Caption locked.'); }} onUndo={() => { if (rowAvailable(capModal, false)) { rowStep(capModal, false); toast('Undo done.', 'info'); } }} onRedo={() => { if (rowAvailable(capModal, true)) { rowStep(capModal, true); toast('Redo done.', 'info'); } }} canUndo={rowAvailable(capModal, false)} canRedo={rowAvailable(capModal, true)} /></div></dialog>}
+          <CaptionWidth.Provider value={capWidth}>
           {wordPopup && <dialog ref={wordDialog} className="cf-word-dialog" aria-label="Edit words" onCancel={e => { e.preventDefault(); closeWordPopup(); }}>
             <div className="cf-word-dialog-body">
               <div className="cf-word-dialog-header"><strong>Edit words</strong><button type="button" className="btn ghost sm" aria-label="Close word editor" autoFocus onClick={closeWordPopup}>× Close</button></div>
@@ -1506,6 +1509,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
           </dialog>}
 
           {stylePopup && <dialog ref={styleDialog} className="cf-word-dialog cf-style-dialog" aria-label="Caption style timeline" onCancel={e => { e.preventDefault(); closeStylePopup(); }}><div className="cf-word-dialog-body"><div className="cf-word-dialog-header"><strong>Caption style timeline</strong><button type="button" className="btn ghost sm" aria-label="Close style timeline" onClick={closeStylePopup}>× Close</button></div>{success && <div className="cf-action-success cf-dialog-success" role="status">✓ {success}</div>}<PositionTimeline caps={caps} scale={scale} st={st} pos={pos} setPos={setPos} t={t} duration={dur} disabled={!!busy} onCommit={commit} onSuccess={(message, keepOpen) => { if (!keepOpen) setStylePopup(false); notifySuccess(message); }} expanded /></div></dialog>}
+          </CaptionWidth.Provider>
           {busy && (
             <div className="busy" role="status" aria-live="polite"><div className="mute">{busy}</div><div className="bar"><i style={{ width: `${prog * 100}%` }} /></div>{exporting && <><ExportProgressWarning /><button type="button" className="btn ghost sm export-cancel" disabled={exportCancelling || !exportJob.current} onClick={cancelExport}>{exportCancelling ? "Cancelling…" : "Cancel export"}</button></>}</div>
           )}

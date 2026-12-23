@@ -563,3 +563,20 @@
 :root[data-theme='light'] .cf-home .cf-float { background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(41, 33, 42, .12); }
 :root[data-theme='light'] .cf-home .cf-float small { color: var(--mute); }
 :root[data-theme='light'] .cf-home .cf-demo-phone { color: #f3f9ee; }
+
+/* Caption width inside Edit words and Style timeline */
+.cf-wbox-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 6px 0; }
+.cf-wbox-tools small { flex-basis: 100%; text-align: center; }
+.cf-wbox-tools .btn { min-height: 44px; }
+.cf-wbox-tools .btn[aria-pressed='true'] { border-color: var(--acc); background: var(--soft); color: var(--acc); font-weight: 700; }
+.cf-wbox-screen { width: 100%; max-width: 360px; margin: 0 auto; padding: 0 14px; box-sizing: content-box; max-width: min(360px, calc(100% - 28px)); }
+.cf-wbox { position: relative; margin: 0 auto; border: 1.5px dashed var(--acc); border-radius: 8px; padding: 6px 0; min-height: 44px; }
+.cf-wbox-rows { max-height: 24dvh; overflow-y: auto; overscroll-behavior: contain; }
+.cf-wbox .cf-prev-row { display: block; text-align: center; white-space: normal; overflow: visible; }
+.cf-wbox-handle { position: absolute; top: 50%; width: 32px; height: 44px; margin-top: -22px; cursor: ew-resize; touch-action: none; z-index: 2; }
+.cf-wbox-handle::after { content: ''; position: absolute; left: 12px; top: 8px; width: 8px; height: 28px; border-radius: 6px; background: var(--acc); }
+.cf-wbox-handle.left { left: -16px; }
+.cf-wbox-handle.right { right: -16px; }
+.cf-word-live:has(.cf-wbox-screen) { max-height: none; overflow: visible; }
+.cf-word-live .cf-wbox-tools .btn { color: #fff; border-color: #ffffff55; }
+.cf-word-live .cf-wbox-tools .btn[aria-pressed='true'] { color: #23130e; background: var(--grad); border-color: transparent; }

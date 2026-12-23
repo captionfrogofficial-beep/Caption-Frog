@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { isPremium, premiumForWord, wordArtShapes } from '../lib/premium-motion';
 import { toast } from '../lib/toast';
 import MotionLook from './MotionLook';
@@ -82,6 +82,44 @@ export function WordStylePanel({ draft, update, st, hindi }) {
 // rows: [{ words: [{ t, on, style }] }]. Words with on=true are the ones being edited; the rest are dimmed context.
 // One preview loop: a short pause on the first frame, then the motion plays and holds.
 const LOOP_MS = 2800, MOTION_AT = .45;
+// The video's caption width, shared with the Edit words and Style timeline previews.
+export const CaptionWidth = createContext(null);
+const clampW = w => Math.round(Math.min(95, Math.max(25, w)));
+
+function WidthBox({ children }) {
+    const cap = useContext(CaptionWidth);
+    const screen = useRef(null);
+    const [screenW, setScreenW] = useState(0);
+    useEffect(() => {
+        if (!screen.current) return undefined;
+        const seen = new ResizeObserver(([e]) => setScreenW(e.contentRect.width));
+        seen.observe(screen.current);
+        return () => seen.disconnect();
+    }, []);
+    if (!cap) return children(22);
+    const drag = side => e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault(); e.stopPropagation();
+        const el = e.currentTarget, x = e.clientX, start = cap.w, full = screen.current.getBoundingClientRect().width;
+        el.setPointerCapture(e.pointerId);
+        const move = m => cap.setW(clampW(start + side * (m.clientX - x) / full * 200));
+        const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+        el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    };
+    return (<>
+        <div className="cf-wbox-tools" role="group" aria-label="Caption width for all captions">
+            <small>Width {cap.w}% · all captions</small>
+            {[[55, 'Narrow'], [75, 'Medium'], [90, 'Wide']].map(([w, n]) => <button type="button" key={w} className="btn ghost sm" aria-pressed={cap.w === w} onClick={() => cap.setW(w)}>{n}</button>)}
+        </div>
+        <div className="cf-wbox-screen" ref={screen}>
+            <div className="cf-wbox" style={{ width: `${cap.w}%` }}>
+                {[-1, 1].map(side => <span key={side} className={'cf-wbox-handle ' + (side < 0 ? 'left' : 'right')} title="Drag to set caption width" onPointerDown={drag(side)} />)}
+                <div className="cf-wbox-rows">{children(screenW ? Math.max(12, Math.min(30, screenW * cap.ratio)) : 22)}</div>
+            </div>
+        </div>
+    </>);
+}
+
 export function WordsPreview({ rows, more = 0, label, empty, st, fname }) {
     const [elapsed, setElapsed] = useState(0);
     const origin = useRef(null);
@@ -91,12 +129,11 @@ export function WordsPreview({ rows, more = 0, label, empty, st, fname }) {
     useEffect(() => { let id; const tick = now => { origin.current ??= now; setElapsed(((now - origin.current) % LOOP_MS) / 1000); id = requestAnimationFrame(tick); }; id = requestAnimationFrame(tick); return () => cancelAnimationFrame(id); }, []);
     const fk = JSON.stringify([...new Set(rows.flatMap(r => r.words.map(w => wordFont({ t: w.t, style: w.style || {} }, fname))))]);
     useEffect(() => { ensureFonts(JSON.parse(fk)).catch(() => { }); }, [fk]);
-    const px = 22;
     return (
         <div className="cf-word-live cf-sticky-preview" aria-label="Live preview">
             <small>{label}</small>
             {!rows.length && <div className="cf-prev-row"><small>{empty}</small></div>}
-            {rows.map((r, n) => (
+            <WidthBox>{px => rows.map((r, n) => (
                 <div className="cf-prev-row" key={n} style={{ background: st.box || 'transparent', borderRadius: st.box ? 8 : 0, padding: st.box ? '3px 8px' : 0 }}>
                     {r.words.map((w, k) => {
                         const ws = { t: w.t, style: w.style || {} }, font = wordFont(ws, fname), size = px * (ws.style.size || 100) / 100;
@@ -106,7 +143,7 @@ export function WordsPreview({ rows, more = 0, label, empty, st, fname }) {
                         return <span key={k} style={{ display: 'inline-block', position: 'relative', isolation: 'isolate', marginLeft: k ? `${.25 * Math.max(0, Math.min(400, Number(w.style?.gap ?? st.wordGap ?? 100))) / 100}em` : 0, fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, ...wordFxCss(wordFx(ws, st), size), fontSize: size, color: ws.style.color || (w.on ? st.c2 : st.c1), opacity: (w.on ? 1 : .5) * (m.opacity ?? 1), transform: `translate(${(m.dx || 0) * size}px,${(m.dy || 0) * size}px) scale(${m.scale})`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: st.sw ? `${size * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: sh ? `0 ${size * sh}px ${size * sh * .6}px #0009` : 'none', outline: w.on ? '1px dashed #ffffff88' : undefined, outlineOffset: 3 }}>{art.length>0 && <svg aria-hidden="true" viewBox={`${-width/2} ${-size*.575} ${width} ${size*1.15}`} style={{position:'absolute',inset:0,width:'100%',height:'100%',overflow:'visible',zIndex:-1,pointerEvents:'none'}}>{art.map((a,j)=><polygon key={j} points={a.points.map(p=>p.join(',')).join(' ')} fill={a.color} opacity={a.opacity}/>)}</svg>}{wordText(ws, st)}</span>;
                     })}
                 </div>
-            ))}
+            ))}</WidthBox>
             {more > 0 && <small>+{more} more caption{more > 1 ? 's' : ''}</small>}
         </div>
     );
