@@ -11,7 +11,7 @@ const NAME = process.env.NEXT_PUBLIC_UPI_NAME || 'CaptionFrog';
 const PAGE = process.env.NEXT_PUBLIC_DONATE_URL || '';
 const upiLink = UPI ? `upi://pay?pa=${encodeURIComponent(UPI)}&pn=${encodeURIComponent(NAME)}&cu=INR&tn=${encodeURIComponent('CaptionFrog support')}` : '';
 
-export function DonateCard({ title = '☕ Buy us a coffee' }) {
+export function DonateCard({ title = 'Free captions. No watermark.' }) {
     const [img, setImg] = useState(true);
     const [amount, setAmount] = useState(0);
     const paymentLink = upiLink && amount ? `${upiLink}&am=${amount}` : upiLink;
@@ -28,9 +28,8 @@ export function DonateCard({ title = '☕ Buy us a coffee' }) {
             </div>
             <div className="donate-body">
                 <b>{title}</b>
-                <p className="donate-pitch">CaptionFrog is built by an independent creator. A small tip keeps it running.</p>
-                <p>Enjoying CaptionFrog? Your optional support helps us keep improving the free editor.</p>
-                {UPI && <div className="donate-amounts">{[0, 49, 99, 199].map(a => <button key={a} className="btn ghost sm" aria-pressed={amount === a} onClick={() => { setAmount(a); setImg(false); setGen(''); }}>{a ? `₹${a}` : "Any amount"}</button>)}</div>}<div className="row" style={{ marginTop: 8 }}>
+                <p className="donate-pitch">AI captions cost us money on every video. If CaptionFrog saved you editing time, a chai helps keep it free for the next creator. Totally optional.</p>
+                {UPI && <div className="donate-amounts">{[0, 29, 99, 199].map(a => <button key={a} className="btn ghost sm" aria-pressed={amount === a} onClick={() => { setAmount(a); setImg(false); setGen(''); }}>{a ? `${a === 29 ? '☕' : a === 99 ? '🚀' : '💚'} ₹${a}` : "Any amount"}</button>)}</div>}<div className="row" style={{ marginTop: 8 }}>
                     {upiLink && <a className="btn sm" href={paymentLink}>Pay with UPI app</a>}
                     {UPI && <button className="btn ghost sm" onClick={copy}>{copied ? 'Copied ✓' : `Copy ${UPI}`}</button>}
                     {PAGE && <a className="btn ghost sm" href={PAGE} target="_blank" rel="noreferrer">Support online</a>}

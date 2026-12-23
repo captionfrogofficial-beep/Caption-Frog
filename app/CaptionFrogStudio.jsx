@@ -1109,12 +1109,11 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
     trackDrag(e, (m) => setScale(Math.round(Math.min(250, Math.max(30, s.sc + (m.clientX - s.px) * 0.6)))));
   };
 
-  // Text box width (% of the video): drag a side handle and the words wrap inside it.
+  // Drag either side of the caption box (mouse or finger); words wrap inside it.
   const startBox = side => e => {
-    if (!box.current) return;
+    if (!box.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const r = box.current.getBoundingClientRect();
-    const shownW = e.currentTarget.parentElement.getBoundingClientRect().width / r.width * 100;
-    const s = { px: e.clientX, w: Math.min(pos.w || 88, shownW) };
+    const s = { px: e.clientX, w: pos.w || 75 };
     trackDrag(e, m => setPos(p => ({ ...p, w: Math.round(Math.min(95, Math.max(25, s.w + side * (m.clientX - s.px) / r.width * 200))) })));
   };
 
@@ -1379,7 +1378,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
       <label className="lbl" htmlFor="caption-word-gap">Word spacing {(st.wordGap ?? 100) - 100}%</label><input id="caption-word-gap" type="range" min="-100" max="100" step="5" value={(st.wordGap ?? 100) - 100} onChange={e => upd('wordGap', 100 + +e.target.value)} />
       <label className="lbl" htmlFor="caption-line-gap">Line spacing {(st.lineGap ?? 100) - 100}%</label><input id="caption-line-gap" type="range" min="-100" max="100" step="5" value={(st.lineGap ?? 100) - 100} onChange={e => upd('lineGap', 100 + +e.target.value)} />
       <div className="lbl">Position X / Y (%) — or drag the caption on the video</div>
-      <label className="cf-boxw">Text box width: {pos.w || 88}%<input type="range" min="25" max="95" value={pos.w || 88} onChange={e => { const w = +e.target.value; setPos(p => ({ ...p, w })); }} /></label>
+      <div className="cf-boxw" role="group" aria-label="Caption width"><span className="lbl">Caption width</span><div>{[[55, 'Narrow'], [75, 'Medium'], [90, 'Wide']].map(([w, n]) => <button type="button" key={w} className="btn ghost sm" aria-pressed={(pos.w || 75) === w} onClick={() => setPos(p => ({ ...p, w }))}>{n}</button>)}</div></div>
       <div className="f"><input type="number" min="0" max="100" value={Math.round(pos.x)} onChange={(e) => setPos({ ...pos, x: +e.target.value })} />
         <input type="number" min="0" max="100" value={Math.round(pos.y)} onChange={(e) => setPos({ ...pos, y: +e.target.value })} />
         <button className="btn ghost sm" onClick={async () => { if (await ask('Move the caption back to the default position (X 50%, Y 72%)? Position ranges in the style timeline are not changed.', 'Reset position')) { setPos(p => ({ ...p, x: 50, y: 72 })); toast('Caption position reset'); } }}>Reset</button></div>
@@ -1447,7 +1446,12 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                   onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); setDims({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight }); }}
                   onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); segmentEnd.current = null; setClipIndex(null); }} />
                 {seekNotice && <div key={seekNotice.id} className={"seek-feedback " + (seekNotice.action ? "seek-center" : seekNotice.side < 0 ? "seek-left" : "seek-right")} role="status"><HeaderIcon name={seekNotice.action || (seekNotice.side < 0 ? "undo" : "redo")} />{!seekNotice.action && <span>{seekNotice.side < 0 ? "−10s" : "+10s"}</span>}</div>}
-                {drag && <div className="cf-boxguide" aria-hidden="true" style={{ left: positionAt(pos, t).x + '%', width: (pos.w || 88) + '%' }} />}
+                {!fullPreview && cur && layout && layout.lines.length > 0 && (
+                  <div className={'cf-capbox' + (drag ? ' on' : '') + (playing ? ' playing' : '')} style={{ left: positionAt(pos, t).x + '%', top: positionAt(pos, t).y + '%', width: (pos.w || 75) + '%', height: Math.min(90, Math.max(8, layout.height / out.H * 100)) + '%' }}>
+                    {[-1, 1].map(side => <span key={side} className={'cf-capbox-handle ' + (side < 0 ? 'left' : 'right')} title="Drag to set caption width" onPointerDown={startBox(side)} />)}
+                    {drag && <b>{pos.w || 75}%</b>}
+                  </div>
+                )}
                 {cur && layout && layout.lines.length > 0 && (
                   <div className={'cap' + (drag ? ' drag' : '')} onPointerDown={fullPreview ? undefined : startMove}
                     style={{
@@ -1466,7 +1470,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
                         }}>{item.text}</span>;
                       }))}
                     </div>
-                    {!fullPreview && <><span className="hdl" onPointerDown={startResize} /><span className="hdl-w left" title="Drag to change text box width" onPointerDown={startBox(-1)} /><span className="hdl-w right" title="Drag to change text box width" onPointerDown={startBox(1)} /></>}
+                    {!fullPreview && <><span className="hdl" onPointerDown={startResize} /></>}
                   </div>
                 )}
               </div>

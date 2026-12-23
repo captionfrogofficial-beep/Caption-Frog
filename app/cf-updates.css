@@ -527,99 +527,33 @@
   }
 }
 
-/* Text box width handles */
-.hdl-w {
-  position: absolute;
-  top: 50%;
-  width: 10px;
-  height: 28px;
-  margin-top: -14px;
-  border-radius: 6px;
-  background: #fff;
-  border: 2px solid var(--acc);
-  cursor: ew-resize;
-  touch-action: none;
-  display: none;
-}
-.hdl-w.left {
-  left: -14px;
-}
-.hdl-w.right {
-  right: -14px;
-}
-.cap:hover .hdl-w,
-.cap.drag .hdl-w {
-  display: block;
-}
-@media (hover: none) {
-  .cap .hdl-w {
-    display: block;
-    opacity: 0.85;
-  }
-  .hdl-w::after {
-    content: '';
-    position: absolute;
-    inset: -10px -12px;
-  }
-}
-.cf-boxguide {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  transform: translateX(-50%);
-  border-inline: 2px dashed #fff;
-  box-shadow: 0 0 0 1px #0006;
-  pointer-events: none;
-}
-.cf-boxw {
-  display: grid;
-  gap: 4px;
-}
+/* Caption width choices */
+.cf-boxw { display: grid; gap: 6px; margin-bottom: 10px; }
+.cf-boxw > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cf-boxw .btn { min-height: 44px; }
+.cf-boxw .btn[aria-pressed='true'], .donate-amounts .btn[aria-pressed='true'] { border-color: var(--acc); background: var(--soft); color: var(--acc); font-weight: 700; }
 
 /* Previous download stands out */
-.btn.cf-previous-download,
-.btn.ghost.cf-previous-download {
-  background: #ffb020;
-  border-color: #ffb020;
-  color: #1d1400;
-  font-weight: 700;
-}
+.btn.cf-previous-download, .btn.ghost.cf-previous-download { background: var(--grad); border-color: transparent; color: #23130e; font-weight: 700; }
 
 /* Support card */
-.donate {
-  border: 2px solid #ffb020;
-  border-radius: 16px;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 176, 32, 0.2),
-    rgba(255, 110, 64, 0.1)
-  );
-}
-.donate-body > b {
-  display: block;
-  font-size: 1.15rem;
-}
-.donate-pitch {
-  margin: 4px 0 8px;
-  font-size: 0.85rem;
-  opacity: 0.85;
-}
+.donate { border: 1px solid var(--accent-line); border-radius: 16px; background: var(--card); }
+.donate-body > b { display: block; font-size: 1.15rem; }
+.donate-pitch { margin: 6px 0 12px; font-size: .9rem; color: var(--mute); }
 
 /* Home studio showcase in light theme (the phone preview stays dark) */
-:root[data-theme='light'] .cf-home .cf-showcase {
-  background: #fff1e8;
-  color: #2b1d17;
-}
-:root[data-theme='light'] .cf-home .cf-showcase-bottom {
-  color: #7a4a38;
-}
-:root[data-theme='light'] .cf-home .cf-float {
-  background: #fff;
-  color: #2b1d17;
-}
-:root[data-theme='light'] .cf-home .cf-float small {
-  color: #8a5a48;
-}
-:root[data-theme='light'] .cf-home .cf-demo-phone {
-  color: #f3f9ee;
-}
+:root[data-theme='light'] .cf-home .cf-showcase { background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(41, 33, 42, .08); }
+:root[data-theme='light'] .cf-home .cf-showcase-bottom { color: var(--mute); }
+:root[data-theme='light'] .cf-home .cf-float { background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(41, 33, 42, .12); }
+:root[data-theme='light'] .cf-home .cf-float small { color: var(--mute); }
+:root[data-theme='light'] .cf-home .cf-demo-phone { color: #f3f9ee; }
+
+/* Caption width box on the preview */
+.cf-capbox { position: absolute; transform: translate(-50%, -50%); box-sizing: border-box; border: 1.5px dashed #fff; box-shadow: 0 0 0 1px #0007; border-radius: 8px; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .15s; }
+.cf-capbox-handle { position: absolute; top: 50%; width: 32px; height: 44px; margin-top: -22px; cursor: ew-resize; touch-action: none; pointer-events: auto; }
+.cf-capbox-handle::after { content: ''; position: absolute; left: 12px; top: 8px; width: 8px; height: 28px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 2px var(--acc); }
+.cf-capbox-handle.left { left: -16px; }
+.cf-capbox-handle.right { right: -16px; }
+.cf-capbox b { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -4px); padding: 2px 8px; border-radius: 6px; background: #000c; color: #fff; font-size: 12px; }
+*:hover > .cf-capbox, .cf-capbox.on { opacity: 1; }
+@media (hover: none) { .cf-capbox { opacity: .75; } .cf-capbox.playing:not(.on) { opacity: 0; } .cf-capbox.playing:not(.on) .cf-capbox-handle { pointer-events: none; } }
