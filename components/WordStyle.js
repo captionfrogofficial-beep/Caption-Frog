@@ -11,11 +11,11 @@ import ColorField from './ColorField';
 import useConfirm from './useConfirm';
 
 // Shared by "Edit words" (one / many words) and "Style timeline" (all words in a time range).
-export const BASE_DRAFT = { color: '', font: '', size: 100, shadow: null, textCase: '' };
+export const BASE_DRAFT = { color: '', font: '', size: 100, shadow: null, textCase: '', rotate: 0 };
 
 export const toWordStyle = d => ({
     ...Object.fromEntries(['animation', 'background', 'borderColor', 'borderWidth', 'padding', 'radius'].map(k => [k, d[k]])),
-    color: d.color || undefined, font: d.font || undefined, size: Number(d.size) || 100,
+    color: d.color || undefined, font: d.font || undefined, size: Number(d.size) || 100, rotate: Number(d.rotate) || 0,
     shadow: d.shadow ?? undefined, textCase: d.textCase || undefined,
     italic: d.italic, underline: d.underline, strike: d.strike, spacing: d.spacing, gap: d.gap, lineGap: d.lineGap,
     pmA: d.pmA, pmB: d.pmB, pmArt: d.pmArt, emoji: d.emoji, emojiSize: d.emojiSize, emojiPos: d.emojiPos, emojiColor: d.emojiColor
@@ -58,6 +58,7 @@ export function WordStylePanel({ draft, update, st, hindi }) {
                 <div className="cf-field"><span className="cf-field-label">Font</span><VisualPicker kind="font" label="Font" value={draft.font || ''} onPick={v => set('font', v)} hindi={hindi} /></div>
                 <Field label="Text case"><select className="capin" value={draft.textCase || ''} onChange={e => set('textCase', e.target.value)}><option value="">Caption default</option><option value="original">Original</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></Field>
                 <Field label={`Size (${draft.size || 100}%)`}><input type="range" min="50" max="200" step="5" value={draft.size || 100} onChange={e => set('size', +e.target.value)} /></Field>
+<Field label={`Rotate (${draft.rotate || 0}°)`}><input type="range" min="-180" max="180" step="5" value={draft.rotate || 0} onChange={e => set('rotate', +e.target.value)} /></Field>
                 <Field label={`Letter spacing (${spacing}%)`}><input type="range" min="-100" max="100" value={spacing} onChange={e => set('spacing', +e.target.value)} /></Field>
                 <Field label={`Word spacing (${gap - 100}%)`}><input type="range" min="-100" max="100" step="5" value={gap - 100} onChange={e => set('gap', 100 + +e.target.value)} /></Field>
                 <Field label={`Line spacing (${(draft.lineGap ?? st.lineGap ?? 100) - 100}%)`}><input type="range" min="-100" max="100" step="5" value={(draft.lineGap ?? st.lineGap ?? 100) - 100} onChange={e => set('lineGap', 100 + +e.target.value)} /></Field>
@@ -107,8 +108,8 @@ function WidthBox({ children }) {
         el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     };
     return (<>
-        <div className="cf-wbox-tools" role="group" aria-label="Caption width for all captions">
-            <small>Width {cap.w}% · all captions</small>
+        <div className="cf-wbox-tools" role="group" aria-label="Caption width">
+            <small>Width {cap.w}% · {cap.label || 'all captions'}</small>
             {[[55, 'Narrow'], [75, 'Medium'], [90, 'Wide']].map(([w, n]) => <button type="button" key={w} className="btn ghost sm" aria-pressed={cap.w === w} onClick={() => cap.setW(w)}>{n}</button>)}
         </div>
         <div className="cf-wbox-screen" ref={screen}>
@@ -140,7 +141,7 @@ export function WordsPreview({ rows, more = 0, label, empty, st, fname }) {
                         const m = w.on ? individualMotion({ s: MOTION_AT, e: 2.8, style: ws.style }, st, Math.max(elapsed, MOTION_AT)) : { scale: 1, opacity: 1, dx: 0, dy: 0 };
                         const d = wordDecoration(ws, size, st, w.on), sh = ws.style.shadow ?? st.shadow ?? 0;
                         const width = Math.max(size,wordText(ws,st).length*size*.55), art = w.on ? wordArtShapes(ws,st,Math.max(0,elapsed-MOTION_AT),0,0,width,size*1.15,size) : [];
-                        return <span key={k} style={{ display: 'inline-block', position: 'relative', isolation: 'isolate', marginLeft: k ? `${.25 * Math.max(0, Math.min(400, Number(w.style?.gap ?? st.wordGap ?? 100))) / 100}em` : 0, fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, ...wordFxCss(wordFx(ws, st), size), fontSize: size, color: ws.style.color || (w.on ? st.c2 : st.c1), opacity: (w.on ? 1 : .5) * (m.opacity ?? 1), transform: `translate(${(m.dx || 0) * size}px,${(m.dy || 0) * size}px) scale(${m.scale})`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: st.sw ? `${size * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: sh ? `0 ${size * sh}px ${size * sh * .6}px #0009` : 'none', outline: w.on ? '1px dashed #ffffff88' : undefined, outlineOffset: 3 }}>{art.length>0 && <svg aria-hidden="true" viewBox={`${-width/2} ${-size*.575} ${width} ${size*1.15}`} style={{position:'absolute',inset:0,width:'100%',height:'100%',overflow:'visible',zIndex:-1,pointerEvents:'none'}}>{art.map((a,j)=><polygon key={j} points={a.points.map(p=>p.join(',')).join(' ')} fill={a.color} opacity={a.opacity}/>)}</svg>}{wordText(ws, st)}</span>;
+                        return <span key={k} style={{ display: 'inline-block', position: 'relative', isolation: 'isolate', marginLeft: k ? `${.25 * Math.max(0, Math.min(400, Number(w.style?.gap ?? st.wordGap ?? 100))) / 100}em` : 0, fontFamily: `"${font}", Hind, sans-serif`, fontWeight: FONTS[font]?.w, ...wordFxCss(wordFx(ws, st), size), fontSize: size, color: ws.style.color || (w.on ? st.c2 : st.c1), opacity: (w.on ? 1 : .5) * (m.opacity ?? 1), transform: `translate(${(m.dx || 0) * size}px,${(m.dy || 0) * size}px) scale(${m.scale}) rotate(${w.style?.rotate || 0}deg)`, background: d.background, padding: d.padding, border: `${d.border}px solid ${d.borderColor}`, borderRadius: d.radius, WebkitTextStroke: st.sw ? `${size * st.sw}px ${st.stroke}` : undefined, paintOrder: 'stroke fill', textShadow: sh ? `0 ${size * sh}px ${size * sh * .6}px #0009` : 'none', outline: w.on ? '1px dashed #ffffff88' : undefined, outlineOffset: 3 }}>{art.length>0 && <svg aria-hidden="true" viewBox={`${-width/2} ${-size*.575} ${width} ${size*1.15}`} style={{position:'absolute',inset:0,width:'100%',height:'100%',overflow:'visible',zIndex:-1,pointerEvents:'none'}}>{art.map((a,j)=><polygon key={j} points={a.points.map(p=>p.join(',')).join(' ')} fill={a.color} opacity={a.opacity}/>)}</svg>}{wordText(ws, st)}</span>;
                     })}
                 </div>
             ))}</WidthBox>

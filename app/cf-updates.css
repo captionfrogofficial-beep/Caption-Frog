@@ -580,3 +580,10 @@
 .cf-word-live:has(.cf-wbox-screen) { max-height: none; overflow: visible; }
 .cf-word-live .cf-wbox-tools .btn { color: #fff; border-color: #ffffff55; }
 .cf-word-live .cf-wbox-tools .btn[aria-pressed='true'] { color: #23130e; background: var(--grad); border-color: transparent; }
+
+/* Box stays visible on the paused video; round knob rotates the caption */
+.cf-capbox:not(.playing) { opacity: .85; }
+.cf-capbox-rotate { position: absolute; left: 50%; top: -40px; width: 32px; height: 32px; margin-left: -16px; cursor: grab; touch-action: none; pointer-events: auto; }
+.cf-capbox-rotate::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--acc); }
+.cf-capbox.playing:not(.on) .cf-capbox-rotate { pointer-events: none; }
+.cf-capbox b { left: auto; right: 0; transform: translateY(-4px); }
