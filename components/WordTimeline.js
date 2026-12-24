@@ -58,7 +58,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
         if (!String(draft.start).trim() || !String(draft.end).trim()) { setMessage('Enter both start and end times.'); return; }
         const next = editWord(caps, i, j, draft.text, Number(draft.start), Number(draft.end));
         if (next === caps) { setMessage('Use one word and valid times within the neighbouring word boundaries. Shorten or move adjacent words first.'); return; }
-        const style = toWordStyle(draft);
+        const style = { ...w.style, ...toWordStyle(draft), boxW: w.style?.boxW };
         onCommit(next.map((cap, a) => a === i ? { ...cap, words: cap.words.map((word, b) => b === j ? { ...word, style } : word) } : cap));
         discard(); onSuccess?.('Word updated successfully.');
     };
@@ -85,8 +85,8 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
     const capIdx = [...new Set(picks.map(([a]) => a))];
     const patch = multi ? patchOf(draft, touched) : null;
     const widthCap = useContext(CaptionWidth);
-    const ownW = widthCap && capIdx.length ? caps[capIdx[0]].words.find(v => v.style?.boxW)?.style.boxW : 0;
-    const editWidth = widthCap && { ...widthCap, w: ownW || widthCap.w, label: 'this caption', setW: w => widthCap.setCaps(capIdx, w) };
+    const ownW = draft.wordWidth ?? (multi ? 100 : w?.style?.wordWidth ?? 100);
+    const editWidth = widthCap && { ...widthCap, w: ownW ?? widthCap.w, label: 'selected words', setW: value => update({ ...draft, wordWidth: value }, ['wordWidth']), wordOnly: true };
     const rows = capIdx.slice(0, 3).map(a => ({
         words: caps[a].words.map((v, b) => {
             const on = multi ? pickedKeys.has(key(a, b)) : (a === i && b === j), k = key(a, b);
