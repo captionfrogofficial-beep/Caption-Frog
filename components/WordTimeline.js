@@ -1,10 +1,10 @@
 'use client';
 import useConfirm from './useConfirm';
 import { toast } from '../lib/toast';
-import { useState, useRef } from 'react';
+import { useState, useRef, useContext } from 'react';
 import { editWord, insertWord, fmt } from '../lib/editing';
 import ColorField from './ColorField';
-import { BASE_DRAFT, toWordStyle, patchOf, useStyleDraft, WordStylePanel, WordsPreview } from './WordStyle';
+import { BASE_DRAFT, toWordStyle, patchOf, useStyleDraft, WordStylePanel, WordsPreview, CaptionWidth } from './WordStyle';
 
 const DEV = /[\u0900-\u097f]/;
 const key = (a, b) => a + ':' + b;
@@ -84,6 +84,9 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
     const picks = multi ? [...picked].sort((p, q) => p[0] - q[0] || p[1] - q[1]) : (w ? [[i, j]] : []);
     const capIdx = [...new Set(picks.map(([a]) => a))];
     const patch = multi ? patchOf(draft, touched) : null;
+    const widthCap = useContext(CaptionWidth);
+    const ownW = widthCap && capIdx.length ? caps[capIdx[0]].words.find(v => v.style?.boxW)?.style.boxW : 0;
+    const editWidth = widthCap && { ...widthCap, w: ownW || widthCap.w, label: 'this caption', setW: w => widthCap.setCaps(capIdx, w) };
     const rows = capIdx.slice(0, 3).map(a => ({
         words: caps[a].words.map((v, b) => {
             const on = multi ? pickedKeys.has(key(a, b)) : (a === i && b === j), k = key(a, b);
@@ -103,7 +106,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
         </div>
         <div className="cf-word-track" aria-label="Individual word timeline">{caps.map((cap, a) => cap.words.map((v, b) => { const on = (a === i && b === j) || pickedKeys.has(key(a, b)); return <button type="button" key={key(a, b)} className={'btn ghost sm' + (on ? ' cf-word-selected' : '') + (isStyled(v.style) ? ' cf-word-styled' : '')} title={isStyled(v.style) ? 'Custom style added' : undefined} aria-pressed={on} onClick={e => choose(a, b, e)}>{v.t}<small>{fmt(v.s)} – {fmt(v.e)}</small></button>; }))}</div>
 
-        {(multi ? picked.length > 0 : !!w) && <WordsPreview rows={rows} more={capIdx.length - rows.length} label={label} st={st} fname={fname} />}
+        {(multi ? picked.length > 0 : !!w) && <CaptionWidth.Provider value={editWidth}><WordsPreview rows={rows} more={capIdx.length - rows.length} label={label} st={st} fname={fname} /></CaptionWidth.Provider>}
         {multi && picked.length === 0 && <p className="mute">Select one or more words above to start styling.</p>}
 
         {multi && picked.length > 0 && <div className="cf-word-fields">
@@ -115,7 +118,7 @@ export default function WordTimeline({ caps, duration, t, onSeek, onCommit, disa
         </div>}
 
         {!multi && w && <div className="cf-word-fields" key={`${i}:${j}`}>
-            <button type="button" className="btn ghost sm" onClick={async () => { if (!dirty() || await ask('Open caption and discard unsaved word changes?', 'Open caption')) onOpenCaption?.(i,j); }}>Open caption editor</button><label>Word<input className="capin" value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} /></label>
+            <button type="button" className="btn ghost sm" onClick={async () => { if (!dirty() || await ask('Open caption and discard unsaved word changes?', 'Open caption')) onOpenCaption?.(i, j); }}>Open caption editor</button><label>Word<input className="capin" value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} /></label>
             <label>Start (sec)<input className="capin" type="number" step="0.01" value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} /></label>
             <label>End (sec)<input className="capin" type="number" step="0.01" value={draft.end} onChange={e => setDraft({ ...draft, end: e.target.value })} /></label>
             <WordStylePanel draft={draft} update={update} st={st} hindi={hindi} />
