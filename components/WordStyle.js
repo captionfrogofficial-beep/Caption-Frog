@@ -102,9 +102,10 @@ function WidthBox({ children }) {
     const drag = side => e => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault(); e.stopPropagation();
-        const el = e.currentTarget, x = e.clientX, start = cap.w, full = screen.current.getBoundingClientRect().width;
+        const el = e.currentTarget, x = e.clientX, y = e.clientY; let sideways = e.pointerType === 'touch' ? null : true; // null = direction not decided yet
+        const start = cap.w, full = screen.current.getBoundingClientRect().width;
         el.setPointerCapture(e.pointerId);
-        const move = m => { if (m.pointerId === e.pointerId && full > 0) cap.setW(clampW(start + side * (m.clientX - x) / full * 200)); };
+        const move = m => { if (sideways === null && Math.hypot(m.clientX - x, m.clientY - y) >= 6) sideways = Math.abs(m.clientX - x) > Math.abs(m.clientY - y); if (sideways && m.pointerId === e.pointerId && full > 0) cap.setW(clampW(start + side * (m.clientX - x) / full * 200)); };
         const up = m => { if (m.pointerId !== e.pointerId) return; el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('lostpointercapture', up); };
         el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
     };

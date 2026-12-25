@@ -3,6 +3,7 @@ import './cf-updates.css';
 import { GOOGLE_CSS } from '../lib/styles';
 
 import Script from 'next/script';
+import SliderGuard from '../components/SliderGuard';
 
 const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 export const metadata = {
@@ -27,7 +28,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href={GOOGLE_CSS} rel="stylesheet" />
       </head>
-      <body>{children}{gaId && /^G-[A-Z0-9]+$/.test(gaId) && <>
+      <body>{children}<SliderGuard />{gaId && /^G-[A-Z0-9]+$/.test(gaId) && <>
         <Script id="ga-init" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});gtag('js',new Date());gtag('config',${JSON.stringify(gaId)});`}</Script>
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
       </>}</body>

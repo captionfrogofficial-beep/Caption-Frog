@@ -36,7 +36,7 @@ export default function Timeline({ caps, duration, t, sel, onSelect, onSeek, onE
         e.preventDefault(); e.stopPropagation(); onSelect(i);
         const W = track.current.getBoundingClientRect().width, x0 = e.clientX, y0 = e.clientY, g = 'tl' + Date.now(), t0 = Date.now();
         let moved = false;
-        const mv = (m) => { if (m.pointerId !== e.pointerId) return; if (Math.hypot(m.clientX - x0, m.clientY - y0) >= 6) moved = true; if (moved) onEdit(i, mode, ((m.clientX - x0) / W) * duration, g); };
+        const mv = (m) => { if (m.pointerId !== e.pointerId) return; if (!moved && Math.hypot(m.clientX - x0, m.clientY - y0) >= 6) { if (m.pointerType === 'touch' && Math.abs(m.clientY - y0) > Math.abs(m.clientX - x0)) { up({ pointerId: m.pointerId, type: 'pointercancel' }); return; } moved = true; } if (moved) onEdit(i, mode, ((m.clientX - x0) / W) * duration, g); };
         // A short click or touch without movement is a tap, not a drag: open the caption (same as tapping the caption text).
         const up = u => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (!moved && u.type === 'pointerup' && Date.now() - t0 < 600) setTimeout(() => onOpen?.(i)); };
         window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);

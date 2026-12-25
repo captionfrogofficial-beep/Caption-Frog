@@ -1160,3 +1160,8 @@ svg.cf-ic {
     gap: 8px;
   }
 }
+
+/* Touch: components/SliderGuard.js drives sliders, so a scroll or stray tap can't change them. */
+html.cf-slider-guard input[type='range']:not([data-tap]) {
+  pointer-events: none;
+}

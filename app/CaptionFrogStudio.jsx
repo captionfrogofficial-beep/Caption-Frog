@@ -1494,7 +1494,7 @@ export default function CaptionFrogStudio({ initialView = 'home' }) {
 
               <div className="ctl">
                 <button className="ib round" onClick={() => { showFeedback({ action: playing ? "pause" : "play" }); toggle(); }} aria-label={playing ? 'Pause' : 'Play'}><HeaderIcon name={playing ? "pause" : "play"} /></button>
-                <input type="range" min="0" max={dur || 0} step="0.01" value={Math.min(t, dur || 0)} onChange={(e) => seek(+e.target.value)} aria-label="Seek" />
+                <input data-tap type="range" min="0" max={dur || 0} step="0.01" value={Math.min(t, dur || 0)} onChange={(e) => seek(+e.target.value)} aria-label="Seek" />
                 <span className="mute tnum">{fmt(t)} / {fmt(dur || 0)}</span>
                 {<button hidden={fullPreview} type="button" className="ib full-preview-trigger" onClick={openPreview} aria-label="Open fullscreen video preview" title="Fullscreen preview"><HeaderIcon name="fullscreen" /></button>}
               </div>
