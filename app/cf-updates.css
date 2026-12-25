@@ -919,3 +919,244 @@
   width: 100%;
   min-width: 0;
 }
+
+/* Support card + export popup: final layout */
+.donate.donate-pro {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+  padding: 18px 16px;
+  border-color: var(--line);
+  background: var(--panel);
+  box-shadow: none;
+}
+.donate.donate-pro .donate-head {
+  gap: 8px;
+}
+.donate.donate-pro .donate-head b {
+  font-size: 1.1rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.donate.donate-pro .donate-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+.donate.donate-pro .donate-badge .donate-icon {
+  width: 22px;
+  height: 22px;
+}
+.donate.donate-pro .donate-perks {
+  gap: 4px 14px;
+}
+.donate.donate-pro .donate-perks li {
+  padding: 0;
+  border: 0;
+}
+.donate.donate-pro .donate-qr {
+  flex: none;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+.donate.donate-pro .donate-qr img {
+  width: 164px;
+  height: auto;
+  max-height: none;
+  border-radius: 14px;
+}
+.donate.donate-pro .donate-body {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+.donate.donate-pro .donate-pitch {
+  max-width: 44ch;
+  margin-inline: auto;
+  text-wrap: pretty;
+}
+.donate.donate-pro .donate-amounts {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.donate.donate-pro .donate-amounts .btn {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.donate.donate-pro .donate-amounts .donate-icon {
+  display: none;
+}
+.donate.donate-pro .row {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+.donate.donate-pro .row .btn {
+  width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+/* Phone: paying from the same device comes first, QR is for a second screen */
+@media (max-width: 600px) {
+  .donate.donate-pro .donate-body {
+    order: 1;
+  }
+  .donate.donate-pro .donate-qr {
+    order: 2;
+  }
+}
+
+/* One solid action (pay); the other popup actions stay quiet */
+.cf-video-ready .cf-post-grid {
+  margin-block: 12px;
+  gap: 16px;
+}
+.sheet.cf-video-ready > .btn.wide:not(.ghost),
+.sheet.cf-video-ready form .btn.wide {
+  background: transparent;
+  border: 1px solid var(--accent-line);
+  color: var(--ink);
+  box-shadow: none;
+}
+.sheet.cf-video-ready .rating-row button:not(.rated) {
+  color: var(--mute);
+}
+
+/* Final touch: icon + label buttons */
+svg.cf-ic {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  vertical-align: -3px;
+}
+.cf-timeline-head button svg.cf-ic {
+  margin-right: 0;
+}
+.cf-tlz-side .btn {
+  white-space: nowrap;
+}
+.cf-lbl-short {
+  display: none;
+}
+@media (max-width: 600px) {
+  .cf-lbl-full {
+    display: none;
+  }
+  .cf-lbl-short {
+    display: inline;
+  }
+  .cf-tlz-side svg.cf-ic {
+    margin-right: 3px;
+  }
+}
+.cf-word-dialog .cf-word-dialog-header button.cf-icon-close {
+  display: inline-grid;
+  min-width: 40px;
+  max-width: 40px;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+/* Final touch: support popup (side cards in the editor are not affected) */
+.modal .sheet .donate.donate-pro {
+  gap: 10px;
+  padding: 14px;
+}
+.modal .sheet .donate.donate-pro .donate-head {
+  grid-template-columns: auto minmax(0, auto);
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.modal .sheet .donate.donate-pro .donate-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.modal .sheet .donate.donate-pro .donate-badge .donate-icon {
+  width: 19px;
+  height: 19px;
+}
+.modal .sheet .donate.donate-pro .donate-perks {
+  gap: 2px 10px;
+  font-size: 0.75rem;
+}
+.modal .sheet .donate.donate-pro .donate-qr img {
+  width: 144px;
+  padding: 6px;
+}
+.modal .sheet .donate.donate-pro .donate-pitch {
+  margin-bottom: 10px;
+  font-size: 0.84rem;
+}
+@media (min-width: 601px) {
+  .modal .sheet.cf-post-export.cf-video-ready,
+  .modal .sheet:has(> .donate-pro) {
+    width: min(94vw, 640px);
+    max-width: 640px;
+  }
+  .modal .sheet .donate.donate-pro {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+  .modal .sheet .donate.donate-pro .donate-head,
+  .modal .sheet .donate.donate-pro .donate-perks {
+    grid-column: 1 / -1;
+  }
+  .modal .sheet .donate.donate-pro .donate-qr {
+    grid-column: 1;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
+  }
+  .modal .sheet .donate.donate-pro .donate-body {
+    grid-column: 2;
+  }
+  .modal .sheet .donate.donate-pro .donate-qr img {
+    width: 100%;
+    height: auto;
+  }
+}
+.modal .sheet .donate.donate-pro .row .btn {
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.modal .sheet .donate.donate-pro .row .btn .donate-icon {
+  flex: none;
+}
+@media (max-width: 380px) {
+  .modal .sheet .donate.donate-pro .donate-amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .modal .sheet .donate.donate-pro .row .btn {
+    font-size: 0.74rem;
+    padding-inline: 8px;
+  }
+}
+/* Short screens (phone landscape): drop decoration so the actions stay visible */
+@media (max-height: 500px) {
+  .modal .sheet .donate.donate-pro .donate-perks,
+  .modal .sheet .donate.donate-pro .donate-pitch {
+    display: none;
+  }
+  .modal .sheet .donate.donate-pro {
+    padding: 10px;
+    gap: 8px;
+  }
+}
