@@ -1165,3 +1165,26 @@ svg.cf-ic {
 html.cf-slider-guard input[type='range']:not([data-tap]) {
   pointer-events: none;
 }
+
+/* Feedback form on phones: docks just above the keyboard, like a native app sheet. */
+@media (max-width: 900px) {
+  .modal.ux-modal:has(> .feedback-form) {
+    align-items: end;
+    justify-items: center;
+    padding: 8px 8px 0;
+  }
+  .modal.ux-modal .sheet.feedback-form.cf-post-export {
+    width: 100%;
+    max-width: 640px;
+    max-height: calc(var(--cf-visible-height, 100dvh) - 8px);
+    margin: 0;
+    border-radius: 16px 16px 0 0;
+    overflow-y: auto;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  /* 16px stops iPhone from zooming in on focus. */
+  .modal .sheet.feedback-form :is(input, textarea) {
+    font-size: 16px;
+    scroll-margin-block: 56px;
+  }
+}
